@@ -11,6 +11,7 @@
     <ProjectReference Include="..\EpsilonWebApp.Domain\EpsilonWebApp.Domain.csproj" />
     <ProjectReference Include="..\EpsilonWebApp.Infrastructure\EpsilonWebApp.Infrastructure.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
   </ItemGroup>
 
 </Project>
