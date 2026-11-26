@@ -1,4 +1,5 @@
 using EpsilonWebApp.Application.Customers;
+using EpsilonWebApp.Application.Customers.CreateCustomer;
 using EpsilonWebApp.Core.Common;
 using EpsilonWebApp.Core.Result;
 
@@ -27,6 +28,15 @@ public static class CustomerEndpoints
         }).WithName("GetCustomer")
             .Produces<CustomerDto>()
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("", async (
+            CustomerWriteRequest request,
+            CreateCustomerHandler handler,
+            CancellationToken cancellationToken) =>
+        {
+            var customer = await handler.HandleAsync(request, cancellationToken);
+            return TypedResults.CreatedAtRoute(customer, "GetCustomer", new { id = customer.Id });
+        }).WithName("CreateCustomer");
     }
 
     private static IResult CustomerNotFound(AppError error) =>

@@ -1,9 +1,11 @@
 using EpsilonWebApp.Api.Endpoints;
+using EpsilonWebApp.Application;
 using EpsilonWebApp.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
+builder.Services.AddApplicationDependencies();
 builder.Services.AddInfrastructureDependencies(builder.Configuration);
 
 var app = builder.Build();
