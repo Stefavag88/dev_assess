@@ -1,16 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <PropertyGroup>
-    <RootNamespace>EpsilonWebApp</RootNamespace>
-  </PropertyGroup>
-
   <ItemGroup>
-    <ProjectReference Include="..\..\EpsilonWebApp.Client\EpsilonWebApp.Client.csproj" />
     <ProjectReference Include="..\EpsilonWebApp.Application\EpsilonWebApp.Application.csproj" />
     <ProjectReference Include="..\EpsilonWebApp.Core\EpsilonWebApp.Core.csproj" />
     <ProjectReference Include="..\EpsilonWebApp.Domain\EpsilonWebApp.Domain.csproj" />
     <ProjectReference Include="..\EpsilonWebApp.Infrastructure\EpsilonWebApp.Infrastructure.csproj" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
   </ItemGroup>
 
