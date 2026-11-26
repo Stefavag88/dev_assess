@@ -21,15 +21,19 @@ public static class CustomerEndpoints
         {
             var page = await queries.GetPageAsync(new PagedRequest(pageNumber, pageSize), cancellationToken);
             return TypedResults.Ok(page);
-        }).WithName("ListCustomers");
+        })
+        .WithName("ListCustomers");
+
 
         group.MapGet("/{id:guid}", async (Guid id, ICustomerQueries queries, CancellationToken cancellationToken) =>
         {
             var customer = await queries.GetByIdAsync(id, cancellationToken);
             return customer is null ? CustomerNotFound(CustomerErrors.NotFound) : Results.Ok(customer);
-        }).WithName("GetCustomer")
-            .Produces<CustomerDto>()
-            .ProducesProblem(StatusCodes.Status404NotFound);
+        })
+        .WithName("GetCustomer")
+        .Produces<CustomerDto>()
+        .ProducesProblem(StatusCodes.Status404NotFound);
+
 
         group.MapPost("", async (
             CustomerWriteRequest request,
@@ -38,7 +42,9 @@ public static class CustomerEndpoints
         {
             var customer = await handler.HandleAsync(request, cancellationToken);
             return TypedResults.CreatedAtRoute(customer, "GetCustomer", new { id = customer.Id });
-        }).WithName("CreateCustomer");
+        })
+        .WithName("CreateCustomer");
+
 
         group.MapPut("/{id:guid}", async (
             Guid id,
@@ -48,17 +54,20 @@ public static class CustomerEndpoints
         {
             var result = await handler.HandleAsync(id, request, cancellationToken);
             return result.IsSuccess ? Results.NoContent() : CustomerNotFound(result.Error!);
-        }).WithName("UpdateCustomer")
-            .Produces(StatusCodes.Status204NoContent)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+        })
+        .WithName("UpdateCustomer")
+        .Produces(StatusCodes.Status204NoContent)
+        .ProducesProblem(StatusCodes.Status404NotFound);
+
 
         group.MapDelete("/{id:guid}", async (Guid id, DeleteCustomerHandler handler, CancellationToken cancellationToken) =>
         {
             var result = await handler.HandleAsync(id, cancellationToken);
             return result.IsSuccess ? Results.NoContent() : CustomerNotFound(result.Error!);
-        }).WithName("DeleteCustomer")
-            .Produces(StatusCodes.Status204NoContent)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+        })
+        .WithName("DeleteCustomer")
+        .Produces(StatusCodes.Status204NoContent)
+        .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     private static IResult CustomerNotFound(AppError error) =>
