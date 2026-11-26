@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\EpsilonWebApp.Core\EpsilonWebApp.Core.csproj" />
+    <ProjectReference Include="..\EpsilonWebApp.Domain\EpsilonWebApp.Domain.csproj" />
+  </ItemGroup>
+</Project>
