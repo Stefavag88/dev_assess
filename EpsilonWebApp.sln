@@ -17,6 +17,12 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EpsilonWebApp.Application",
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EpsilonWebApp.Infrastructure", "EpsilonWebApp\EpsilonWebApp.Infrastructure\EpsilonWebApp.Infrastructure.csproj", "{DDA54D77-D38C-46D4-B4A8-BA663C8FC64F}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{CEA09484-30F6-4D44-02F6-822E06DBC57C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EpsilonWebApp.UnitTests", "EpsilonWebApp\tests\EpsilonWebApp.UnitTests\EpsilonWebApp.UnitTests.csproj", "{E0270ACF-736E-49C6-BC4C-317B35C5EB3F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EpsilonWebApp.IntegrationTests", "EpsilonWebApp\tests\EpsilonWebApp.IntegrationTests\EpsilonWebApp.IntegrationTests.csproj", "{A79B70B6-DFDE-4778-9784-55D0F9583F87}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -47,6 +53,14 @@ Global
 		{DDA54D77-D38C-46D4-B4A8-BA663C8FC64F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{DDA54D77-D38C-46D4-B4A8-BA663C8FC64F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{DDA54D77-D38C-46D4-B4A8-BA663C8FC64F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E0270ACF-736E-49C6-BC4C-317B35C5EB3F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E0270ACF-736E-49C6-BC4C-317B35C5EB3F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E0270ACF-736E-49C6-BC4C-317B35C5EB3F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E0270ACF-736E-49C6-BC4C-317B35C5EB3F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A79B70B6-DFDE-4778-9784-55D0F9583F87}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A79B70B6-DFDE-4778-9784-55D0F9583F87}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A79B70B6-DFDE-4778-9784-55D0F9583F87}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A79B70B6-DFDE-4778-9784-55D0F9583F87}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -57,6 +71,9 @@ Global
 		{F8CA77A1-E6E3-4706-BCD5-80A3F0B002F1} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{84C0A9DA-34B3-4657-B3F5-93B9EBEDF651} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{DDA54D77-D38C-46D4-B4A8-BA663C8FC64F} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{CEA09484-30F6-4D44-02F6-822E06DBC57C} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{E0270ACF-736E-49C6-BC4C-317B35C5EB3F} = {CEA09484-30F6-4D44-02F6-822E06DBC57C}
+		{A79B70B6-DFDE-4778-9784-55D0F9583F87} = {CEA09484-30F6-4D44-02F6-822E06DBC57C}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {E9031FFE-344E-4D53-A8F9-F890E6EBFA30}
