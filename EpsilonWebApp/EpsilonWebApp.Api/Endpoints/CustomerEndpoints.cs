@@ -1,5 +1,6 @@
 using EpsilonWebApp.Application.Customers;
 using EpsilonWebApp.Core.Common;
+using EpsilonWebApp.Core.Result;
 
 namespace EpsilonWebApp.Api.Endpoints;
 
@@ -18,5 +19,19 @@ public static class CustomerEndpoints
             var page = await queries.GetPageAsync(new PagedRequest(pageNumber, pageSize), cancellationToken);
             return TypedResults.Ok(page);
         }).WithName("ListCustomers");
+
+        group.MapGet("/{id:guid}", async (Guid id, ICustomerQueries queries, CancellationToken cancellationToken) =>
+        {
+            var customer = await queries.GetByIdAsync(id, cancellationToken);
+            return customer is null ? CustomerNotFound(CustomerErrors.NotFound) : Results.Ok(customer);
+        }).WithName("GetCustomer")
+            .Produces<CustomerDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
+
+    private static IResult CustomerNotFound(AppError error) =>
+        Results.Problem(
+            statusCode: StatusCodes.Status404NotFound,
+            title: "Customer not found.",
+            extensions: new Dictionary<string, object?> { ["code"] = error.Code });
 }

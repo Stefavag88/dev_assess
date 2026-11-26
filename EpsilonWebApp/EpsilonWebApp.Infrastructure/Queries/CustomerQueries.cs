@@ -26,4 +26,11 @@ public sealed class CustomerQueries(AppDbContext db) : ICustomerQueries
             .OrderBy(customer => customer.CompanyName)
             .ThenBy(customer => customer.Id)
             .ToPagedResultAsync(request, ToDto, cancellationToken);
+
+    public Task<CustomerDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Customers
+            .AsNoTracking()
+            .Where(customer => customer.Id == id)
+            .Select(ToDto)
+            .SingleOrDefaultAsync(cancellationToken);
 }

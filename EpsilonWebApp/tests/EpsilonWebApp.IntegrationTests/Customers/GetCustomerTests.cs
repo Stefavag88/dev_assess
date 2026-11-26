@@ -1,0 +1,50 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using EpsilonWebApp.Domain.Customers;
+
+namespace EpsilonWebApp.IntegrationTests.Customers;
+
+public sealed class GetCustomerTests : CustomerApiTest
+{
+    [Fact]
+    public async Task Existing_customer_returns_all_customer_fields()
+    {
+        var customer = new Customer
+        {
+            Id = Guid.NewGuid(),
+            CompanyName = "Acme",
+            ContactName = "Alex",
+            Address = "1 Main Street",
+            City = "Athens",
+            Region = "Attica",
+            PostalCode = "105 57",
+            Country = "Greece",
+            Phone = "210 000 0000"
+        };
+        await SeedAsync(customer);
+
+        var payload = await Client.GetFromJsonAsync<JsonElement>($"/api/customers/{customer.Id}", CancellationToken);
+
+        Assert.Equal(customer.Id, payload.GetProperty("id").GetGuid());
+        Assert.Equal(customer.CompanyName, payload.GetProperty("companyName").GetString());
+        Assert.Equal(customer.ContactName, payload.GetProperty("contactName").GetString());
+        Assert.Equal(customer.Address, payload.GetProperty("address").GetString());
+        Assert.Equal(customer.City, payload.GetProperty("city").GetString());
+        Assert.Equal(customer.Region, payload.GetProperty("region").GetString());
+        Assert.Equal(customer.PostalCode, payload.GetProperty("postalCode").GetString());
+        Assert.Equal(customer.Country, payload.GetProperty("country").GetString());
+        Assert.Equal(customer.Phone, payload.GetProperty("phone").GetString());
+    }
+
+    [Fact]
+    public async Task Unknown_id_returns_not_found_problem_details()
+    {
+        using var response = await Client.GetAsync($"/api/customers/{Guid.NewGuid()}", CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var payload = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("customer.notFound", payload.GetProperty("code").GetString());
+    }
+}
