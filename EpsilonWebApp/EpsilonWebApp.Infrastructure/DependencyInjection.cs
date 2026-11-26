@@ -1,4 +1,6 @@
+using EpsilonWebApp.Application.Customers;
 using EpsilonWebApp.Application.Persistence;
+using EpsilonWebApp.Infrastructure.Queries;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,6 +25,7 @@ public static class DependencyInjection
         });
 
         services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());
+        services.AddScoped<ICustomerQueries, CustomerQueries>();
         return services;
     }
 }

@@ -1,3 +1,4 @@
+using EpsilonWebApp.Api.Endpoints;
 using EpsilonWebApp.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,6 +15,8 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.MapCustomerEndpoints();
 
 app.Run();
 
