@@ -42,6 +42,7 @@ public sealed class GetCustomerTests : CustomerApiTest
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         var payload = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("Customer not found.", payload.GetProperty("title").GetString());
         Assert.Equal("customer.notFound", payload.GetProperty("code").GetString());
     }
 }
