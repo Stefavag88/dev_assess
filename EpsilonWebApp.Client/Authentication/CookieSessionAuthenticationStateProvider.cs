@@ -12,6 +12,7 @@ internal sealed class CookieSessionAuthenticationStateProvider(
     : AuthenticationStateProvider, IDisposable
 {
     private readonly SemaphoreSlim _sessionOperationLock = new(1);
+    private AuthenticationState _authenticationState = new(new ClaimsPrincipal(new ClaimsIdentity()));
     private DotNetObjectReference<CookieSessionAuthenticationStateProvider>? _clerkSessionListener;
     private BrowserSessionResponse? _browserSession;
     private bool _isClerkInitialized;
@@ -25,14 +26,7 @@ internal sealed class CookieSessionAuthenticationStateProvider(
     public bool CanShowClerkSignIn => _isClerkInitialized && !_hasActiveClerkSession
         && !_isSignOutPending && !HasBrowserSession && AuthenticationErrorMessage is null;
 
-    public override Task<AuthenticationState> GetAuthenticationStateAsync()
-    {
-        var identity = _browserSession is { } browserSession
-            ? new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, browserSession.UserId)], "BrowserSession")
-            : new ClaimsIdentity();
-
-        return Task.FromResult(new AuthenticationState(new ClaimsPrincipal(identity)));
-    }
+    public override Task<AuthenticationState> GetAuthenticationStateAsync() => Task.FromResult(_authenticationState);
 
     public Task RestoreBrowserSessionAsync() => RunSessionOperationAsync(async () =>
     {
@@ -107,7 +101,7 @@ internal sealed class CookieSessionAuthenticationStateProvider(
         if (browserSession is not null && clerkSession.MatchesBrowserSession(browserSession)
             && browserSession.ExpiresAtUtc > DateTimeOffset.UtcNow)
         {
-            SetBrowserSession(browserSession);
+            SetBrowserSession(browserSession, clerkSession.PrimaryEmailAddress);
             return;
         }
 
@@ -116,7 +110,7 @@ internal sealed class CookieSessionAuthenticationStateProvider(
 
         if (clerkToken is null)
         {
-            if (await clerkInterop.GetActiveSessionAsync() == clerkSession)
+            if ((await clerkInterop.GetActiveSessionAsync())?.SessionId == clerkSession.SessionId)
                 throw new InvalidOperationException("The Clerk session token was unavailable.");
 
             return;
@@ -128,8 +122,9 @@ internal sealed class CookieSessionAuthenticationStateProvider(
         if (!clerkSession.MatchesBrowserSession(restoredBrowserSession))
             throw new InvalidOperationException("The browser did not restore the exchanged session.");
 
-        if (await clerkInterop.GetActiveSessionAsync() == clerkSession)
-            SetBrowserSession(restoredBrowserSession);
+        var activeClerkSession = await clerkInterop.GetActiveSessionAsync();
+        if (activeClerkSession is not null && activeClerkSession.MatchesBrowserSession(restoredBrowserSession))
+            SetBrowserSession(restoredBrowserSession, activeClerkSession.PrimaryEmailAddress);
     }
 
     private async Task RunSessionOperationAsync(Func<Task> sessionOperation, bool skipWhenSignOutPending = false)
@@ -168,12 +163,23 @@ internal sealed class CookieSessionAuthenticationStateProvider(
         }
     }
 
-    private void SetBrowserSession(BrowserSessionResponse? browserSession)
+    private void SetBrowserSession(BrowserSessionResponse? browserSession, string? emailAddress = null)
     {
-        if (_browserSession == browserSession)
+        if (browserSession is null || string.IsNullOrWhiteSpace(emailAddress))
+            emailAddress = null;
+
+        if (_browserSession == browserSession && _authenticationState.User.FindFirst(ClaimTypes.Email)?.Value == emailAddress)
             return;
 
         _browserSession = browserSession;
+        var identity = browserSession is null
+            ? new ClaimsIdentity()
+            : new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, browserSession.UserId)], "BrowserSession");
+
+        if (emailAddress is not null)
+            identity.AddClaim(new Claim(ClaimTypes.Email, emailAddress));
+
+        _authenticationState = new AuthenticationState(new ClaimsPrincipal(identity));
         NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
     }
 }

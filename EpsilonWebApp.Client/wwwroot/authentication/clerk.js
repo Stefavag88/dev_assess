@@ -25,7 +25,11 @@ export async function initialize(frontendApiUrl, publishableKey, sessionListener
 export function getSession() {
     const clerkSession = window.Clerk.session;
     return clerkSession?.status === "active" && clerkSession.user
-        ? { userId: clerkSession.user.id, sessionId: clerkSession.id }
+        ? {
+            userId: clerkSession.user.id,
+            sessionId: clerkSession.id,
+            primaryEmailAddress: clerkSession.user.primaryEmailAddress?.emailAddress ?? null
+        }
         : null;
 }
 

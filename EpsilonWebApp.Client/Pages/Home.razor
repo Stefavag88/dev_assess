@@ -1,6 +1,8 @@
 ﻿@page "/"
 
 @using EpsilonWebApp.Client.Authentication
+@using Microsoft.AspNetCore.Components.Authorization
+@using System.Security.Claims
 @implements IDisposable
 @inject CookieSessionAuthenticationStateProvider SessionAuthentication
 
@@ -8,7 +10,7 @@
 
 @if (IsAuthenticationLoading || SessionAuthentication.CanShowClerkSignIn)
 {
-    <div class="authentication-center">
+    <div class="centered-content">
         @if (IsAuthenticationLoading)
         {
             <LoadingSpinner />
@@ -19,21 +21,22 @@
         }
     </div>
 }
-else
+else if (SessionAuthentication.AuthenticationErrorMessage is { } errorMessage)
 {
     <div>
         <h1>Epsilon Web App</h1>
-
-        @if (SessionAuthentication.HasBrowserSession)
-        {
-            <p>Signed in.</p>
-        }
-
-        @if (SessionAuthentication.AuthenticationErrorMessage is { } errorMessage)
-        {
-            <MudAlert Severity="Severity.Warning" Class="my-4" role="alert">@errorMessage</MudAlert>
-            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="SessionAuthentication.RetryAuthenticationAsync">Try again</MudButton>
-        }
+        <MudAlert Severity="Severity.Warning" Class="my-4" role="alert">@errorMessage</MudAlert>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="SessionAuthentication.RetryAuthenticationAsync">Try again</MudButton>
+    </div>
+}
+else
+{
+    <div class="centered-content">
+        <AuthorizeView Context="authenticationState">
+            <h1 class="welcome-heading">@(authenticationState.User.FindFirst(ClaimTypes.Email)?.Value is { } emailAddress
+                ? $"Welcome, {emailAddress}!"
+                : "Welcome!")</h1>
+        </AuthorizeView>
     </div>
 }
 

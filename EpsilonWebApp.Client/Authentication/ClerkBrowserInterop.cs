@@ -3,7 +3,7 @@ using Microsoft.JSInterop;
 
 namespace EpsilonWebApp.Client.Authentication;
 
-internal sealed record ClerkSessionIdentity(string UserId, string SessionId)
+internal sealed record ClerkSessionIdentity(string UserId, string SessionId, string? PrimaryEmailAddress)
 {
     public bool MatchesBrowserSession(BrowserSessionResponse? browserSession) =>
         browserSession is not null && UserId == browserSession.UserId && SessionId == browserSession.SessionId;
