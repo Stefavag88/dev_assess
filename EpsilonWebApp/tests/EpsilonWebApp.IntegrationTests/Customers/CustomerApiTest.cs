@@ -1,5 +1,6 @@
 using EpsilonWebApp.Domain.Customers;
 using EpsilonWebApp.Infrastructure;
+using EpsilonWebApp.IntegrationTests.Authentication;
 using EpsilonWebApp.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +25,7 @@ public abstract class CustomerApiTest : IAsyncLifetime
             BaseAddress = new Uri("https://localhost"),
             AllowAutoRedirect = false
         });
+        TestClerkJwt.Authenticate(Client);
     }
 
     protected async Task SeedAsync(params Customer[] customers)

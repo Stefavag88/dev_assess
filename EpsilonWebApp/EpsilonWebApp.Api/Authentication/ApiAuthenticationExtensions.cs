@@ -1,0 +1,95 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
+
+namespace EpsilonWebApp.Api.Authentication;
+
+internal static class ApiAuthenticationExtensions
+{
+    private const string MetadataClientName = "ClerkMetadata";
+
+    public static IServiceCollection AddApiAuthentication(this IServiceCollection services)
+    {
+        services.AddOptions<ClerkOptions>()
+            .BindConfiguration(ClerkOptions.SectionName)
+            .Validate(options => ClerkOptions.IsHttpsOrigin(options.Issuer),
+                "Clerk:Issuer must be the exact HTTPS Clerk Frontend API origin.")
+            .Validate(options => !string.IsNullOrWhiteSpace(options.Audience),
+                "Clerk:Audience is required.")
+            .Validate(options => options.AuthorizedParties is { Length: > 0 }
+                && options.AuthorizedParties.All(ClerkOptions.IsHttpsOrigin),
+                "Clerk:AuthorizedParties must contain at least one exact HTTPS frontend origin.")
+            .ValidateOnStart();
+
+        services.AddHttpClient(MetadataClientName, client => client.Timeout = TimeSpan.FromSeconds(10))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+
+        services.AddAuthentication().AddJwtBearer(AuthSchemes.ClerkBearer, _ => { });
+        services.AddOptions<JwtBearerOptions>(AuthSchemes.ClerkBearer)
+            .Configure<IOptions<ClerkOptions>, IHttpClientFactory>((options, configuredClerk, httpClientFactory) =>
+            {
+                ConfigureBearer(options, configuredClerk.Value, httpClientFactory.CreateClient(MetadataClientName));
+            });
+
+        services.AddAuthorizationBuilder()
+            .AddPolicy(AuthSchemes.ClerkBearer, policy => policy
+                .AddAuthenticationSchemes(AuthSchemes.ClerkBearer)
+                .RequireAuthenticatedUser());
+
+        return services;
+    }
+
+    private static void ConfigureBearer(JwtBearerOptions options, ClerkOptions clerk, HttpClient backchannel)
+    {
+        options.Authority = clerk.Issuer;
+        options.RequireHttpsMetadata = true;
+        options.Backchannel = backchannel;
+        options.RefreshOnIssuerKeyNotFound = true;
+        options.IncludeErrorDetails = false;
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidIssuer = clerk.Issuer,
+            ValidAudience = clerk.Audience,
+            ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
+            RequireExpirationTime = true,
+            RequireSignedTokens = true,
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            IgnoreTrailingSlashWhenValidatingAudience = false,
+            ValidateIssuerSigningKey = true,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(5)
+        };
+
+        if (clerk.UseDirectJwks)
+        {
+            options.ConfigurationManager = new ConfigurationManager<OpenIdConnectConfiguration>(
+                $"{clerk.Issuer}/.well-known/jwks.json",
+                new ClerkJwksConfigurationRetriever(clerk.Issuer),
+                new HttpDocumentRetriever(backchannel) { RequireHttps = true });
+        }
+
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = context =>
+            {
+                var principal = context.Principal;
+                var authorizedParty = principal?.FindFirst("azp")?.Value;
+                var sessionStatus = principal?.FindFirst("sts")?.Value;
+                if (context.SecurityToken.Issuer != clerk.Issuer
+                    || string.IsNullOrWhiteSpace(principal?.FindFirst("sub")?.Value)
+                    || string.IsNullOrWhiteSpace(principal?.FindFirst("sid")?.Value)
+                    || !clerk.AuthorizedParties.Contains(authorizedParty, StringComparer.Ordinal)
+                    || sessionStatus is not (null or "active"))
+                {
+                    context.Fail("Invalid Clerk session claims.");
+                }
+
+                return Task.CompletedTask;
+            }
+        };
+    }
+}

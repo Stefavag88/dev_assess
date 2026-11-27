@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using EpsilonWebApp.Application.Customers;
 using EpsilonWebApp.Core.Common;
+using EpsilonWebApp.IntegrationTests.Authentication;
 using EpsilonWebApp.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -32,6 +33,7 @@ public sealed class ExceptionHandlingTests
         {
             BaseAddress = new Uri("https://localhost")
         });
+        TestClerkJwt.Authenticate(client);
 
         var cancellationToken = TestContext.Current.CancellationToken;
         using var response = await client.GetAsync("/api/customers", cancellationToken);
@@ -57,6 +59,7 @@ public sealed class ExceptionHandlingTests
         {
             BaseAddress = new Uri("https://localhost")
         });
+        TestClerkJwt.Authenticate(client);
 
         var cancellationToken = TestContext.Current.CancellationToken;
         using var response = await client.GetAsync(path, cancellationToken);

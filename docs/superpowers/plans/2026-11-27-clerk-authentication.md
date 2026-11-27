@@ -80,6 +80,7 @@ Send `Cache-Control: no-store` on session responses. Use `GET /api/auth/session`
 | API configuration | `Clerk:Issuer` | Exact Clerk Frontend API issuer URL |
 | API configuration | `Clerk:Audience` | `epsilon-customer-api` |
 | API configuration | `Clerk:AuthorizedParties` | `https://localhost:7034` |
+| API configuration | `Clerk:UseDirectJwks` | Defaults to `false`. Set to `true` if the Clerk instance needs direct public JWKS retrieval. |
 | API configuration | `Cors:AllowedOrigins` | `https://localhost:7034` for authenticated development |
 | API configuration | `ConnectionStrings:DefaultConnection` | Existing SQL Server connection string from user secrets or environment |
 

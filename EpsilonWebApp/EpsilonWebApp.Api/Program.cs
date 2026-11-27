@@ -1,3 +1,4 @@
+using EpsilonWebApp.Api.Authentication;
 using EpsilonWebApp.Api.Endpoints;
 using EpsilonWebApp.Api.Extensions;
 using EpsilonWebApp.Application;
@@ -8,6 +9,7 @@ using Microsoft.AspNetCore.HttpLogging;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddApiProblemDetails();
+builder.Services.AddApiAuthentication();
 builder.Services.AddHttpLogging(options =>
 {
     options.LoggingFields = HttpLoggingFields.RequestMethod
@@ -44,6 +46,8 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseCors();
 app.UseStatusCodePages();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapCustomerEndpoints();
 

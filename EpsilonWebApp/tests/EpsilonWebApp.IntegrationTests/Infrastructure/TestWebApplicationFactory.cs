@@ -1,12 +1,17 @@
+using EpsilonWebApp.IntegrationTests.Authentication;
 using EpsilonWebApp.Infrastructure;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace EpsilonWebApp.IntegrationTests.Infrastructure;
 
@@ -15,8 +20,21 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        builder.ConfigureAppConfiguration((_, configuration) =>
+            configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Clerk:Issuer"] = TestClerkJwt.Issuer,
+                ["Clerk:Audience"] = TestClerkJwt.Audience,
+                ["Clerk:AuthorizedParties:0"] = TestClerkJwt.AuthorizedParty
+            }));
         builder.ConfigureTestServices(services =>
         {
+            services.PostConfigure<JwtBearerOptions>(TestClerkJwt.Scheme, options =>
+            {
+                options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(
+                    TestClerkJwt.CreateConfiguration());
+            });
+
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
 
             // The in-memory database lives as long as this factory's connection stays open.

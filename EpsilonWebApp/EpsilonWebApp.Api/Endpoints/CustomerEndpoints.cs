@@ -1,3 +1,4 @@
+using EpsilonWebApp.Api.Authentication;
 using EpsilonWebApp.Api.Extensions;
 using EpsilonWebApp.Application.Customers;
 using EpsilonWebApp.Application.Customers.CreateCustomer;
@@ -11,7 +12,9 @@ public static class CustomerEndpoints
 {
     public static void MapCustomerEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/customers").WithTags("Customers");
+        var group = endpoints.MapGroup("/api/customers")
+            .WithTags("Customers")
+            .RequireAuthorization(AuthSchemes.ClerkBearer);
 
         group.MapGet("", async (
             ICustomerQueries queries,
