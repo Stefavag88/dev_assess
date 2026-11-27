@@ -1,6 +1,5 @@
 using EpsilonWebApp.Application.Persistence;
 using EpsilonWebApp.Core.Result;
-using Microsoft.EntityFrameworkCore;
 
 namespace EpsilonWebApp.Application.Customers.DeleteCustomer;
 
@@ -13,14 +12,7 @@ public sealed class DeleteCustomerHandler(IAppDbContext db)
             return VoidResult.Failure(CustomerErrors.NotFound);
 
         db.Customers.Remove(customer);
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return VoidResult.Failure(CustomerErrors.NotFound);
-        }
+        await db.SaveChangesAsync(cancellationToken);
 
         return VoidResult.Success();
     }
