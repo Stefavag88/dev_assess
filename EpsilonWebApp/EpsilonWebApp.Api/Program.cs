@@ -50,6 +50,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapCustomerEndpoints();
+app.MapAuthEndpoints();
 
 app.Run();
 

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols;
@@ -26,7 +27,9 @@ internal static class ApiAuthenticationExtensions
         services.AddHttpClient(MetadataClientName, client => client.Timeout = TimeSpan.FromSeconds(10))
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 
-        services.AddAuthentication().AddJwtBearer(AuthSchemes.ClerkBearer, _ => { });
+        services.AddAuthentication()
+            .AddJwtBearer(AuthSchemes.ClerkBearer, _ => { })
+            .AddCookie(AuthSchemes.BrowserSession, ConfigureBrowserSession);
         services.AddOptions<JwtBearerOptions>(AuthSchemes.ClerkBearer)
             .Configure<IOptions<ClerkOptions>, IHttpClientFactory>((options, configuredClerk, httpClientFactory) =>
             {
@@ -36,9 +39,33 @@ internal static class ApiAuthenticationExtensions
         services.AddAuthorizationBuilder()
             .AddPolicy(AuthSchemes.ClerkBearer, policy => policy
                 .AddAuthenticationSchemes(AuthSchemes.ClerkBearer)
+                .RequireAuthenticatedUser())
+            .AddPolicy(AuthSchemes.BrowserSession, policy => policy
+                .AddAuthenticationSchemes(AuthSchemes.BrowserSession)
                 .RequireAuthenticatedUser());
 
         return services;
+    }
+
+    private static void ConfigureBrowserSession(CookieAuthenticationOptions options)
+    {
+        options.Cookie.Name = "__Host-Epsilon.Session";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.Path = "/";
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(15);
+        options.SlidingExpiration = false;
+
+        options.Events.OnRedirectToLogin = context => WriteCookieStatus(context.Response, StatusCodes.Status401Unauthorized);
+        options.Events.OnRedirectToAccessDenied = context => WriteCookieStatus(context.Response, StatusCodes.Status403Forbidden);
+    }
+
+    private static Task WriteCookieStatus(HttpResponse response, int statusCode)
+    {
+        response.Headers.CacheControl = "no-store";
+        response.StatusCode = statusCode;
+        return Task.CompletedTask;
     }
 
     private static void ConfigureBearer(JwtBearerOptions options, ClerkOptions clerk, HttpClient backchannel)
