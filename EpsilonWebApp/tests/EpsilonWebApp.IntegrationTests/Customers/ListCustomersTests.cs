@@ -21,9 +21,9 @@ public sealed class ListCustomersTests : CustomerApiTest
     [Fact]
     public async Task Pages_are_ordered_by_company_and_id()
     {
-        var first = new Customer { Id = Guid.Parse("00000000-0000-0000-0000-000000000001"), CompanyName = "Acme" };
-        var second = new Customer { Id = Guid.Parse("00000000-0000-0000-0000-000000000002"), CompanyName = "Acme" };
-        var third = new Customer { Id = Guid.NewGuid(), CompanyName = "Zenith" };
+        var first = CreateCustomer(new CustomerDetails(CompanyName: "Acme"), Guid.Parse("00000000-0000-0000-0000-000000000001"));
+        var second = CreateCustomer(new CustomerDetails(CompanyName: "Acme"), Guid.Parse("00000000-0000-0000-0000-000000000002"));
+        var third = CreateCustomer(new CustomerDetails(CompanyName: "Zenith"));
         await SeedAsync(third, second, first);
 
         var firstPage = await Client.GetFromJsonAsync<JsonElement>("/api/customers?pageNumber=1&pageSize=2", CancellationToken);

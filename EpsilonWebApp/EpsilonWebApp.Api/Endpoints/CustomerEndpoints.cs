@@ -40,10 +40,21 @@ public static class CustomerEndpoints
             CreateCustomerHandler handler,
             CancellationToken cancellationToken) =>
         {
-            var customer = await handler.HandleAsync(request, cancellationToken);
-            return TypedResults.CreatedAtRoute(customer, "GetCustomer", new { id = customer.Id });
+            var result = await handler.HandleAsync(request, cancellationToken);
+            if (!result.IsSuccess)
+            {
+                var error = result.Error!;
+                return Results.ValidationProblem(
+                    new Dictionary<string, string[]>(error.ValidationErrors!),
+                    extensions: new Dictionary<string, object?> { ["code"] = error.Code });
+            }
+
+            var customer = result.Value!;
+            return Results.CreatedAtRoute("GetCustomer", new { id = customer.Id }, customer);
         })
-        .WithName("CreateCustomer");
+        .WithName("CreateCustomer")
+        .Produces<CustomerDto>(StatusCodes.Status201Created)
+        .ProducesValidationProblem();
 
 
         group.MapPut("/{id:guid}", async (

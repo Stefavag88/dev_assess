@@ -10,18 +10,15 @@ public sealed class GetCustomerTests : CustomerApiTest
     [Fact]
     public async Task Existing_customer_returns_all_customer_fields()
     {
-        var customer = new Customer
-        {
-            Id = Guid.NewGuid(),
-            CompanyName = "Acme",
-            ContactName = "Alex",
-            Address = "1 Main Street",
-            City = "Athens",
-            Region = "Attica",
-            PostalCode = "105 57",
-            Country = "Greece",
-            Phone = "210 000 0000"
-        };
+        var customer = CreateCustomer(new CustomerDetails(
+            CompanyName: "Acme",
+            ContactName: "Alex",
+            Address: "1 Main Street",
+            City: "Athens",
+            Region: "Attica",
+            PostalCode: "105 57",
+            Country: "Greece",
+            Phone: "210 000 0000"));
         await SeedAsync(customer);
 
         var payload = await Client.GetFromJsonAsync<JsonElement>($"/api/customers/{customer.Id}", CancellationToken);

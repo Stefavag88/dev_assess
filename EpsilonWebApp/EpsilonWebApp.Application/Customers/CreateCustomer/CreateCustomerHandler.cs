@@ -1,18 +1,22 @@
 using EpsilonWebApp.Application.Persistence;
+using EpsilonWebApp.Core.Result;
 using EpsilonWebApp.Domain.Customers;
 
 namespace EpsilonWebApp.Application.Customers.CreateCustomer;
 
 public sealed class CreateCustomerHandler(IAppDbContext db)
 {
-    public async Task<CustomerDto> HandleAsync(CustomerWriteRequest request, CancellationToken cancellationToken)
+    public async Task<Result<CustomerDto>> HandleAsync(CustomerWriteRequest request, CancellationToken cancellationToken)
     {
-        var customer = new Customer { Id = Guid.NewGuid() };
-        request.ApplyTo(customer);
+        var result = Customer.Create(Guid.NewGuid(), request.ToDetails());
+        if (!result.IsSuccess)
+            return Result<CustomerDto>.Failure(result.Error!);
+
+        var customer = result.Value!;
         db.Customers.Add(customer);
         await db.SaveChangesAsync(cancellationToken);
 
-        return new CustomerDto(
+        return Result<CustomerDto>.Success(new CustomerDto(
             customer.Id,
             customer.CompanyName,
             customer.ContactName,
@@ -21,6 +25,6 @@ public sealed class CreateCustomerHandler(IAppDbContext db)
             customer.Region,
             customer.PostalCode,
             customer.Country,
-            customer.Phone);
+            customer.Phone));
     }
 }

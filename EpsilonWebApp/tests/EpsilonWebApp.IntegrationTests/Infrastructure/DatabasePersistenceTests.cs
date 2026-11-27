@@ -14,7 +14,7 @@ public sealed class DatabasePersistenceTests
         await using var factory = new TestWebApplicationFactory();
         await factory.InitializeDatabaseAsync(cancellationToken);
 
-        var customer = new Customer { CompanyName = "Test Company" };
+        var customer = Customer.Create(Guid.NewGuid(), new CustomerDetails(CompanyName: "Test Company")).Value!;
         await using (var writeScope = factory.Services.CreateAsyncScope())
         {
             var db = writeScope.ServiceProvider.GetRequiredService<AppDbContext>();

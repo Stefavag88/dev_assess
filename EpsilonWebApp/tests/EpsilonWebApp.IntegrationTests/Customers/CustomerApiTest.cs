@@ -13,6 +13,9 @@ public abstract class CustomerApiTest : IAsyncLifetime
     protected HttpClient Client { get; private set; } = null!;
     protected static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
+    protected static Customer CreateCustomer(CustomerDetails details, Guid? id = null) =>
+        Customer.Create(id ?? Guid.NewGuid(), details).Value!;
+
     public async ValueTask InitializeAsync()
     {
         await _factory.InitializeDatabaseAsync(CancellationToken);

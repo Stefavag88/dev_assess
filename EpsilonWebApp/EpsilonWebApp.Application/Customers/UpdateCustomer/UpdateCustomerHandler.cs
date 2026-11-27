@@ -1,6 +1,5 @@
 using EpsilonWebApp.Application.Persistence;
 using EpsilonWebApp.Core.Result;
-using Microsoft.EntityFrameworkCore;
 
 namespace EpsilonWebApp.Application.Customers.UpdateCustomer;
 
@@ -12,15 +11,8 @@ public sealed class UpdateCustomerHandler(IAppDbContext db)
         if (customer is null)
             return VoidResult.Failure(CustomerErrors.NotFound);
 
-        request.ApplyTo(customer);
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return VoidResult.Failure(CustomerErrors.NotFound);
-        }
+        customer.UpdateDetails(request.ToDetails());
+        await db.SaveChangesAsync(cancellationToken);
 
         return VoidResult.Success();
     }

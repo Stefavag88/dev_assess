@@ -47,4 +47,19 @@ public sealed class CreateCustomerTests : CustomerApiTest
         Assert.Equal(JsonValueKind.Null, created.GetProperty("companyName").ValueKind);
         Assert.Equal(JsonValueKind.Null, created.GetProperty("phone").ValueKind);
     }
+
+    [Fact]
+    public async Task Create_normalizes_optional_fields_before_saving()
+    {
+        using var response = await Client.PostAsJsonAsync("/api/customers",
+            new { companyName = "  ", contactName = "  Alex  ", phone = "  +30 210 000 0000  " },
+            CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var location = Assert.IsType<Uri>(response.Headers.Location);
+        var customer = await Client.GetFromJsonAsync<JsonElement>(location, CancellationToken);
+        Assert.Equal(JsonValueKind.Null, customer.GetProperty("companyName").ValueKind);
+        Assert.Equal("Alex", customer.GetProperty("contactName").GetString());
+        Assert.Equal("+30 210 000 0000", customer.GetProperty("phone").GetString());
+    }
 }

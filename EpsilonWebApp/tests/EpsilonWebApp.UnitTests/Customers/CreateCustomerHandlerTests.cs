@@ -13,8 +13,10 @@ public sealed class CreateCustomerHandlerTests
         var request = new CustomerWriteRequest("Acme", null, null, null, null, null, null, "210 000 0000");
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        var created = await handler.HandleAsync(request, cancellationToken);
+        var result = await handler.HandleAsync(request, cancellationToken);
 
+        Assert.True(result.IsSuccess);
+        var created = Assert.IsType<CustomerDto>(result.Value);
         Assert.NotEqual(Guid.Empty, created.Id);
         Assert.Equal(request.CompanyName, created.CompanyName);
         Assert.Equal(request.Phone, created.Phone);

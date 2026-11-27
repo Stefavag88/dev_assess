@@ -10,12 +10,12 @@ public sealed class UpdateCustomerTests : CustomerApiTest
     [Fact]
     public async Task Update_replaces_fields_for_the_customer_in_the_url()
     {
-        var customer = new Customer { Id = Guid.NewGuid(), CompanyName = "Original", Phone = "Old phone" };
-        var other = new Customer { Id = Guid.NewGuid(), CompanyName = "Other company" };
+        var customer = CreateCustomer(new CustomerDetails(CompanyName: "Original", Phone: "Old phone"));
+        var other = CreateCustomer(new CustomerDetails(CompanyName: "Other company"));
         await SeedAsync(customer, other);
 
         using var response = await Client.PutAsJsonAsync($"/api/customers/{customer.Id}",
-            new { id = other.Id, companyName = "New name", city = "Athens" }, CancellationToken);
+            new { id = other.Id, companyName = "  New name  ", city = "Athens" }, CancellationToken);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         var updated = await Client.GetFromJsonAsync<JsonElement>($"/api/customers/{customer.Id}", CancellationToken);
@@ -26,6 +26,21 @@ public sealed class UpdateCustomerTests : CustomerApiTest
 
         var untouched = await Client.GetFromJsonAsync<JsonElement>($"/api/customers/{other.Id}", CancellationToken);
         Assert.Equal(other.CompanyName, untouched.GetProperty("companyName").GetString());
+    }
+
+    [Fact]
+    public async Task Update_can_clear_company_name_by_omitting_it()
+    {
+        var customer = CreateCustomer(new CustomerDetails(CompanyName: "Original"));
+        await SeedAsync(customer);
+        var url = $"/api/customers/{customer.Id}";
+
+        using var response = await Client.PutAsJsonAsync(url, new { city = "  Athens  " }, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var updated = await Client.GetFromJsonAsync<JsonElement>(url, CancellationToken);
+        Assert.Equal(JsonValueKind.Null, updated.GetProperty("companyName").ValueKind);
+        Assert.Equal("Athens", updated.GetProperty("city").GetString());
     }
 
     [Fact]

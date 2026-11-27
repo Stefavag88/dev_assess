@@ -10,8 +10,8 @@ public sealed class DeleteCustomerTests : CustomerApiTest
     [Fact]
     public async Task Delete_removes_only_the_requested_customer()
     {
-        var customer = new Customer { Id = Guid.NewGuid(), CompanyName = "Delete me" };
-        var other = new Customer { Id = Guid.NewGuid(), CompanyName = "Keep me" };
+        var customer = CreateCustomer(new CustomerDetails(CompanyName: "Delete me"));
+        var other = CreateCustomer(new CustomerDetails(CompanyName: "Keep me"));
         await SeedAsync(customer, other);
         var url = $"/api/customers/{customer.Id}";
 

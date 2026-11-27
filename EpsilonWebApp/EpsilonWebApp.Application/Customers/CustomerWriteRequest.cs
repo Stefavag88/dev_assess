@@ -12,15 +12,6 @@ public sealed record CustomerWriteRequest(
     string? Country,
     string? Phone)
 {
-    internal void ApplyTo(Customer customer)
-    {
-        customer.CompanyName = CompanyName;
-        customer.ContactName = ContactName;
-        customer.Address = Address;
-        customer.City = City;
-        customer.Region = Region;
-        customer.PostalCode = PostalCode;
-        customer.Country = Country;
-        customer.Phone = Phone;
-    }
+    internal CustomerDetails ToDetails() =>
+        new(CompanyName, ContactName, Address, City, Region, PostalCode, Country, Phone);
 }
