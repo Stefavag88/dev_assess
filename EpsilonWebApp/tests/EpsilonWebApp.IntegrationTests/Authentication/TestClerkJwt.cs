@@ -17,7 +17,23 @@ internal static class TestClerkJwt
     public const string SessionId = "sess_test";
 
     private const string KeyId = "test-key";
+    private const string RotatedKeyId = "rotated-test-key";
     private static readonly RSAParameters SigningParameters = CreateSigningParameters();
+    private static readonly RSAParameters RotatedSigningParameters = CreateSigningParameters();
+
+    public static JsonWebKey CreatePublicJwk(bool rotated)
+    {
+        var parameters = rotated ? RotatedSigningParameters : SigningParameters;
+        return new JsonWebKey
+        {
+            Kid = rotated ? RotatedKeyId : KeyId,
+            Kty = "RSA",
+            Use = "sig",
+            Alg = SecurityAlgorithms.RsaSha256,
+            N = Base64UrlEncoder.Encode(parameters.Modulus!),
+            E = Base64UrlEncoder.Encode(parameters.Exponent!)
+        };
+    }
 
     public static OpenIdConnectConfiguration CreateConfiguration()
     {
@@ -39,7 +55,8 @@ internal static class TestClerkJwt
         string? status = null,
         DateTime? notBefore = null,
         DateTime? expires = null,
-        bool wrongKey = false)
+        bool wrongKey = false,
+        bool rotatedKey = false)
     {
         var claims = new List<Claim>();
         AddClaim(claims, "azp", authorizedParty);
@@ -47,9 +64,12 @@ internal static class TestClerkJwt
         AddClaim(claims, "sid", sessionId);
         AddClaim(claims, "sts", status);
         var now = DateTime.UtcNow;
-        var signingCredentials = new SigningCredentials(
-            new RsaSecurityKey(wrongKey ? CreateSigningParameters() : SigningParameters) { KeyId = KeyId },
-            SecurityAlgorithms.RsaSha256);
+        var signingParameters = rotatedKey ? RotatedSigningParameters : SigningParameters;
+        var key = new RsaSecurityKey(wrongKey ? CreateSigningParameters() : signingParameters)
+        {
+            KeyId = rotatedKey ? RotatedKeyId : KeyId
+        };
+        var signingCredentials = new SigningCredentials(key, SecurityAlgorithms.RsaSha256);
 
         var token = new JwtSecurityToken(issuer, audience, claims, notBefore ?? now.AddMinutes(-1),
             expires ?? now.AddMinutes(5), signingCredentials);

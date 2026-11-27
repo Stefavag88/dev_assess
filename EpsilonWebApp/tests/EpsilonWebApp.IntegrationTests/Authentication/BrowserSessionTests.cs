@@ -19,10 +19,14 @@ public sealed class BrowserSessionTests
     {
         await using var factory = new TestWebApplicationFactory();
         using var client = CreateClient(factory);
+        client.DefaultRequestHeaders.Add("Origin", TestClerkJwt.AuthorizedParty);
 
         using var exchange = await ExchangeAsync(client, TestClerkJwt.Create());
 
         Assert.Equal(HttpStatusCode.NoContent, exchange.StatusCode);
+        Assert.Equal(TestClerkJwt.AuthorizedParty,
+            Assert.Single(exchange.Headers.GetValues("Access-Control-Allow-Origin")));
+        Assert.Equal("true", Assert.Single(exchange.Headers.GetValues("Access-Control-Allow-Credentials")));
         Assert.Empty(await exchange.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         var cookie = Assert.Single(exchange.Headers.GetValues("Set-Cookie"));
         Assert.StartsWith(SessionCookieName + "=", cookie);

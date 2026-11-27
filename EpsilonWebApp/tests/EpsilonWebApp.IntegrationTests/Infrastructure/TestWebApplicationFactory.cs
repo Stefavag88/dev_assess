@@ -16,7 +16,7 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace EpsilonWebApp.IntegrationTests.Infrastructure;
 
-public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
+public sealed class TestWebApplicationFactory(bool useStaticClerkConfiguration = true) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -26,18 +26,22 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
             {
                 ["Clerk:Issuer"] = TestClerkJwt.Issuer,
                 ["Clerk:Audience"] = TestClerkJwt.Audience,
-                ["Clerk:AuthorizedParties:0"] = TestClerkJwt.AuthorizedParty
+                ["Clerk:AuthorizedParties:0"] = TestClerkJwt.AuthorizedParty,
+                ["Cors:AllowedOrigins:0"] = TestClerkJwt.AuthorizedParty
             }));
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IDataProtectionProvider>();
             services.AddSingleton<IDataProtectionProvider, EphemeralDataProtectionProvider>();
 
-            services.PostConfigure<JwtBearerOptions>(TestClerkJwt.Scheme, options =>
+            if (useStaticClerkConfiguration)
             {
-                options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(
-                    TestClerkJwt.CreateConfiguration());
-            });
+                services.PostConfigure<JwtBearerOptions>(TestClerkJwt.Scheme, options =>
+                {
+                    options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(
+                        TestClerkJwt.CreateConfiguration());
+                });
+            }
 
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
 
