@@ -46,18 +46,19 @@ internal static class AuthEndpoints
 
     private static async Task<IResult> GetSessionAsync(HttpContext context, IAntiforgery antiforgery)
     {
-        var ticket = await context.AuthenticateAsync(AuthSchemes.BrowserSession);
-        if (ticket.Properties?.ExpiresUtc is not { } expiresAt
-            || context.User.FindFirstValue(ClaimTypes.NameIdentifier) is not { } userId
-            || context.User.FindFirstValue("sid") is not { } sessionId)
+        var ticket = (await context.AuthenticateAsync(AuthSchemes.BrowserSession)).Ticket;
+        IResult response = Results.Unauthorized();
+        if (ticket is not null
+            && ticket.Properties.ExpiresUtc is { } expiresAt
+            && ticket.Principal.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId
+            && ticket.Principal.FindFirstValue("sid") is { } sessionId)
         {
-            context.Response.Headers.CacheControl = "no-store";
-            return Results.Unauthorized();
+            var csrfToken = antiforgery.GetAndStoreTokens(context).RequestToken!;
+            response = TypedResults.Ok(new BrowserSessionResponse(userId, sessionId, expiresAt, csrfToken));
         }
 
-        var csrfToken = antiforgery.GetAndStoreTokens(context).RequestToken!;
         context.Response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(new BrowserSessionResponse(userId, sessionId, expiresAt, csrfToken));
+        return response;
     }
 
     private static async Task<IResult> LogoutAsync(HttpContext context, IAntiforgery antiforgery)
