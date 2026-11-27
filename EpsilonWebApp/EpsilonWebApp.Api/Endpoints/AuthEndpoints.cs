@@ -23,6 +23,13 @@ internal static class AuthEndpoints
             .WithName("GetBrowserSession")
             .Produces<BrowserSessionResponse>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        group.MapPost("/logout", LogoutAsync)
+            .RequireAuthorization(AuthSchemes.BrowserSession)
+            .WithName("LogoutBrowserSession")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
     }
 
     private static async Task<NoContent> ExchangeAsync(HttpContext context)
@@ -51,6 +58,16 @@ internal static class AuthEndpoints
         var csrfToken = antiforgery.GetAndStoreTokens(context).RequestToken!;
         context.Response.Headers.CacheControl = "no-store";
         return TypedResults.Ok(new BrowserSessionResponse(userId, sessionId, expiresAt, csrfToken));
+    }
+
+    private static async Task<IResult> LogoutAsync(HttpContext context, IAntiforgery antiforgery)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        if (!await antiforgery.IsRequestValidAsync(context))
+            return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "Invalid antiforgery token.");
+
+        await context.SignOutAsync(AuthSchemes.BrowserSession);
+        return TypedResults.NoContent();
     }
 
     private sealed record BrowserSessionResponse(

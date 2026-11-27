@@ -102,12 +102,63 @@ public sealed class BrowserSessionTests
         Assert.Null(response.Headers.Location);
     }
 
-    private static HttpClient CreateClient(WebApplicationFactory<Program> factory, bool handleCookies = true) =>
+    [Fact]
+    public async Task Logout_with_the_matching_antiforgery_token_expires_the_session_cookie()
+    {
+        await using var factory = new TestWebApplicationFactory();
+        using var client = CreateClient(factory);
+        using var exchange = await ExchangeAsync(client, TestClerkJwt.Create());
+        exchange.EnsureSuccessStatusCode();
+        var session = await client.GetFromJsonAsync<JsonElement>("/api/auth/session", TestContext.Current.CancellationToken);
+
+        using var logout = await LogoutAsync(client, session.GetProperty("csrfToken").GetString());
+
+        Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
+        var cookie = Assert.Single(logout.Headers.GetValues("Set-Cookie"));
+        Assert.StartsWith(SessionCookieName + "=;", cookie);
+        Assert.Contains("expires=", cookie, StringComparison.OrdinalIgnoreCase);
+        using var afterLogout = await client.GetAsync("/api/auth/session", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, afterLogout.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("invalid-token")]
+    public async Task Logout_rejects_missing_or_invalid_antiforgery_tokens(string? csrfToken)
+    {
+        await using var factory = new TestWebApplicationFactory();
+        using var client = CreateClient(factory);
+        using var exchange = await ExchangeAsync(client, TestClerkJwt.Create());
+        exchange.EnsureSuccessStatusCode();
+        using var session = await client.GetAsync("/api/auth/session", TestContext.Current.CancellationToken);
+        session.EnsureSuccessStatusCode();
+
+        using var logout = await LogoutAsync(client, csrfToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, logout.StatusCode);
+        Assert.False(logout.Headers.Contains("Set-Cookie"));
+        using var afterRejection = await client.GetAsync("/api/auth/session", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, afterRejection.StatusCode);
+    }
+
+    [Fact]
+    public async Task Logout_requires_the_browser_cookie_even_with_a_valid_bearer_token()
+    {
+        await using var factory = new TestWebApplicationFactory();
+        using var client = CreateClient(factory);
+        TestClerkJwt.Authenticate(client);
+
+        using var logout = await LogoutAsync(client, null);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, logout.StatusCode);
+        Assert.Null(logout.Headers.Location);
+    }
+
+    private static HttpClient CreateClient(WebApplicationFactory<Program> factory) =>
         factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
-            AllowAutoRedirect = false,
-            HandleCookies = handleCookies
+            AllowAutoRedirect = false
         });
 
     private static async Task<HttpResponseMessage> ExchangeAsync(HttpClient client, string? token)
@@ -115,6 +166,15 @@ public sealed class BrowserSessionTests
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/exchange");
         if (token is not null)
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    private static async Task<HttpResponseMessage> LogoutAsync(HttpClient client, string? csrfToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/logout");
+        if (csrfToken is not null)
+            request.Headers.Add("X-Epsilon-CSRF", csrfToken);
 
         return await client.SendAsync(request, TestContext.Current.CancellationToken);
     }
