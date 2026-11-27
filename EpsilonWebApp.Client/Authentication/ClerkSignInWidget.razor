@@ -1,0 +1,16 @@
+@implements IAsyncDisposable
+@inject ClerkBrowserInterop ClerkInterop
+
+<div @ref="_signInContainer"></div>
+
+@code {
+    private ElementReference _signInContainer;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await ClerkInterop.MountSignInWidgetAsync(_signInContainer);
+    }
+
+    public async ValueTask DisposeAsync() => await ClerkInterop.UnmountSignInWidgetAsync();
+}

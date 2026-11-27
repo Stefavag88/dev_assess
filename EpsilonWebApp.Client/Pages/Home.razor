@@ -1,7 +1,37 @@
 ﻿@page "/"
 
-<PageTitle>Home</PageTitle>
+@using EpsilonWebApp.Client.Authentication
+@implements IDisposable
+@inject CookieSessionAuthenticationStateProvider SessionAuthentication
 
-<h1>Hello, world!</h1>
+<PageTitle>Epsilon Web App</PageTitle>
 
-Welcome to your new app.
+<h1>Epsilon Web App</h1>
+
+@if (SessionAuthentication.HasBrowserSession)
+{
+    <p>Signed in.</p>
+    <button class="btn btn-primary" disabled="@SessionAuthentication.IsAuthenticationInProgress" @onclick="SessionAuthentication.SignOutAsync">Sign out</button>
+}
+else if (SessionAuthentication.CanShowClerkSignIn)
+{
+    <ClerkSignInWidget />
+}
+else if (SessionAuthentication.AuthenticationErrorMessage is null)
+{
+    <p role="status">Preparing sign-in…</p>
+}
+
+@if (SessionAuthentication.AuthenticationErrorMessage is { } errorMessage)
+{
+    <div class="alert alert-warning mt-3" role="alert">@errorMessage</div>
+    <button class="btn btn-outline-primary" disabled="@SessionAuthentication.IsAuthenticationInProgress" @onclick="SessionAuthentication.RetryAuthenticationAsync">Try again</button>
+}
+
+@code {
+    protected override void OnInitialized() => SessionAuthentication.AuthenticationStatusChanged += OnAuthenticationStatusChanged;
+
+    private void OnAuthenticationStatusChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => SessionAuthentication.AuthenticationStatusChanged -= OnAuthenticationStatusChanged;
+}

@@ -76,6 +76,7 @@ Send `Cache-Control: no-store` on session responses. Use `GET /api/auth/session`
 | Location | Setting | Development value or source |
 | --- | --- | --- |
 | Blazor client public configuration | `Clerk:PublishableKey` | Assessment Clerk development publishable key |
+| Blazor client public configuration | `Clerk:FrontendApiUrl` | Assessment Clerk Frontend API URL used to load ClerkJS |
 | Blazor client public configuration | `Api:BaseUrl` | `https://localhost:7234` |
 | API configuration | `Clerk:Issuer` | Exact Clerk Frontend API issuer URL |
 | API configuration | `Clerk:Audience` | `epsilon-customer-api` |

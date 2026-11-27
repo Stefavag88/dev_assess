@@ -1,9 +1,22 @@
 using EpsilonWebApp.Client;
+using EpsilonWebApp.Client.Authentication;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
+builder.Services.AddAuthorizationCore();
+builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddScoped(_ => new HttpClient
+{
+    BaseAddress = new Uri(builder.Configuration["Api:BaseUrl"] ?? builder.HostEnvironment.BaseAddress)
+});
+builder.Services.AddScoped<ClerkBrowserInterop>();
+builder.Services.AddScoped<BrowserSessionApiClient>();
+builder.Services.AddScoped<CookieSessionAuthenticationStateProvider>();
+builder.Services.AddScoped<AuthenticationStateProvider>(services =>
+    services.GetRequiredService<CookieSessionAuthenticationStateProvider>());
 
 await builder.Build().RunAsync();
