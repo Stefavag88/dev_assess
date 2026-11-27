@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.JSInterop;
+using Refit;
 using System.Net;
 using System.Security.Claims;
 using System.Text.Json;
@@ -148,11 +149,11 @@ internal sealed class CookieSessionAuthenticationStateProvider(
             AuthenticationStatusChanged?.Invoke();
             await sessionOperation();
         }
-        catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.Unauthorized)
+        catch (ApiException exception) when (exception.StatusCode == HttpStatusCode.Unauthorized)
         {
             AuthenticationErrorMessage = "The API rejected the Clerk session. Check the session token audience and the frontend origin.";
         }
-        catch (Exception exception) when (exception is HttpRequestException or JSException
+        catch (Exception exception) when (exception is ApiExceptionBase or HttpRequestException or JSException
             or InvalidOperationException or JsonException or TaskCanceledException)
         {
             AuthenticationErrorMessage = _isSignOutPending
