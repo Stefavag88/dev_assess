@@ -1,15 +1,25 @@
 @implements IAsyncDisposable
 @inject ClerkBrowserInterop ClerkInterop
 
-<div @ref="_signInContainer"></div>
+@if (_isMounting)
+{
+    <LoadingSpinner />
+}
+
+<div @ref="_signInContainer" hidden="@_isMounting"></div>
 
 @code {
     private ElementReference _signInContainer;
+    private bool _isMounting = true;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
-            await ClerkInterop.MountSignInWidgetAsync(_signInContainer);
+        if (!firstRender)
+            return;
+
+        await ClerkInterop.MountSignInWidgetAsync(_signInContainer);
+        _isMounting = false;
+        StateHasChanged();
     }
 
     public async ValueTask DisposeAsync() => await ClerkInterop.UnmountSignInWidgetAsync();

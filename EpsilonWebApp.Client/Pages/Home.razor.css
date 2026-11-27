@@ -1,0 +1,7 @@
+.authentication-center {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    padding-bottom: 1.1rem;
+}

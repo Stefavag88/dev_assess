@@ -6,29 +6,43 @@
 
 <PageTitle>Epsilon Web App</PageTitle>
 
-<h1>Epsilon Web App</h1>
+@if (IsAuthenticationLoading || SessionAuthentication.CanShowClerkSignIn)
+{
+    <div class="authentication-center">
+        @if (IsAuthenticationLoading)
+        {
+            <LoadingSpinner />
+        }
+        else
+        {
+            <ClerkSignInWidget />
+        }
+    </div>
+}
+else
+{
+    <div>
+        <h1>Epsilon Web App</h1>
 
-@if (SessionAuthentication.HasBrowserSession)
-{
-    <p>Signed in.</p>
-    <button class="btn btn-primary" disabled="@SessionAuthentication.IsAuthenticationInProgress" @onclick="SessionAuthentication.SignOutAsync">Sign out</button>
-}
-else if (SessionAuthentication.CanShowClerkSignIn)
-{
-    <ClerkSignInWidget />
-}
-else if (SessionAuthentication.AuthenticationErrorMessage is null)
-{
-    <p role="status">Preparing sign-in…</p>
-}
+        @if (SessionAuthentication.HasBrowserSession)
+        {
+            <p>Signed in.</p>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SessionAuthentication.SignOutAsync">Sign out</MudButton>
+        }
 
-@if (SessionAuthentication.AuthenticationErrorMessage is { } errorMessage)
-{
-    <div class="alert alert-warning mt-3" role="alert">@errorMessage</div>
-    <button class="btn btn-outline-primary" disabled="@SessionAuthentication.IsAuthenticationInProgress" @onclick="SessionAuthentication.RetryAuthenticationAsync">Try again</button>
+        @if (SessionAuthentication.AuthenticationErrorMessage is { } errorMessage)
+        {
+            <MudAlert Severity="Severity.Warning" Class="my-4" role="alert">@errorMessage</MudAlert>
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="SessionAuthentication.RetryAuthenticationAsync">Try again</MudButton>
+        }
+    </div>
 }
 
 @code {
+    private bool IsAuthenticationLoading => SessionAuthentication.IsAuthenticationInProgress
+        || (!SessionAuthentication.HasBrowserSession && !SessionAuthentication.CanShowClerkSignIn
+            && SessionAuthentication.AuthenticationErrorMessage is null);
+
     protected override void OnInitialized() => SessionAuthentication.AuthenticationStatusChanged += OnAuthenticationStatusChanged;
 
     private void OnAuthenticationStatusChanged() => _ = InvokeAsync(StateHasChanged);

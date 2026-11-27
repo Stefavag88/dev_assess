@@ -1,5 +1,4 @@
 using EpsilonWebApp.Client.Authentication;
-using Microsoft.Extensions.DependencyInjection;
 using Refit;
 
 namespace EpsilonWebApp.Client.ApiClients;
