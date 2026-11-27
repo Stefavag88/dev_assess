@@ -27,7 +27,6 @@ else
         @if (SessionAuthentication.HasBrowserSession)
         {
             <p>Signed in.</p>
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SessionAuthentication.SignOutAsync">Sign out</MudButton>
         }
 
         @if (SessionAuthentication.AuthenticationErrorMessage is { } errorMessage)

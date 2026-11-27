@@ -70,10 +70,33 @@
 
 .nav-scrollable {
     display: none;
+    flex-direction: column;
+}
+
+.nav-scrollable nav {
+    overflow-y: auto;
+}
+
+.sidebar-footer {
+    flex-shrink: 0;
+    margin-top: auto;
+    padding: 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    color: white;
+}
+
+.sidebar-footer ::deep .mud-button {
+    min-height: 2.75rem;
+    border-color: rgba(255, 255, 255, 0.35);
+    text-transform: none;
+}
+
+.sidebar-footer ::deep .mud-button:hover {
+    background-color: rgba(255, 255, 255, 0.12);
 }
 
 .navbar-toggler:checked ~ .nav-scrollable {
-    display: block;
+    display: flex;
 }
 
 @media (min-width: 641px) {
@@ -82,11 +105,8 @@
     }
 
     .nav-scrollable {
-        /* Never collapse the sidebar for wide screens */
-        display: block;
-
-        /* Allow sidebar to scroll for tall menus */
+        display: flex;
         height: calc(100vh - 3.5rem);
-        overflow-y: auto;
+        height: calc(100dvh - 3.5rem);
     }
 }
