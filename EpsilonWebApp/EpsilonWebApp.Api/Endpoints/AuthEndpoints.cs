@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using EpsilonWebApp.Api.Authentication;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -16,6 +17,12 @@ internal static class AuthEndpoints
             .WithName("ExchangeClerkSession")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        group.MapGet("/session", GetSessionAsync)
+            .RequireAuthorization(AuthSchemes.BrowserSession)
+            .WithName("GetBrowserSession")
+            .Produces<BrowserSessionResponse>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
     }
 
     private static async Task<NoContent> ExchangeAsync(HttpContext context)
@@ -29,4 +36,23 @@ internal static class AuthEndpoints
         await context.SignInAsync(AuthSchemes.BrowserSession, new ClaimsPrincipal(identity));
         return TypedResults.NoContent();
     }
+
+    private static async Task<IResult> GetSessionAsync(HttpContext context, IAntiforgery antiforgery)
+    {
+        var ticket = await context.AuthenticateAsync(AuthSchemes.BrowserSession);
+        if (ticket.Properties?.ExpiresUtc is not { } expiresAt
+            || context.User.FindFirstValue(ClaimTypes.NameIdentifier) is not { } userId
+            || context.User.FindFirstValue("sid") is not { } sessionId)
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return Results.Unauthorized();
+        }
+
+        var csrfToken = antiforgery.GetAndStoreTokens(context).RequestToken!;
+        context.Response.Headers.CacheControl = "no-store";
+        return TypedResults.Ok(new BrowserSessionResponse(userId, sessionId, expiresAt, csrfToken));
+    }
+
+    private sealed record BrowserSessionResponse(
+        string UserId, string SessionId, DateTimeOffset ExpiresAtUtc, string CsrfToken);
 }

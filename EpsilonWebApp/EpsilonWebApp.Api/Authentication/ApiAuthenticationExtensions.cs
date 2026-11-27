@@ -44,6 +44,17 @@ internal static class ApiAuthenticationExtensions
                 .AddAuthenticationSchemes(AuthSchemes.BrowserSession)
                 .RequireAuthenticatedUser());
 
+        services.AddAntiforgery(options =>
+        {
+            options.HeaderName = "X-Epsilon-CSRF";
+            options.SuppressReadingTokenFromFormBody = true;
+            options.Cookie.Name = "__Host-Epsilon.Antiforgery";
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.Cookie.SameSite = SameSiteMode.Strict;
+            options.Cookie.Path = "/";
+        });
+
         return services;
     }
 
