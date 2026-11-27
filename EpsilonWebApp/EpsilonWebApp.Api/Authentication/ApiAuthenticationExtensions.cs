@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Protocols;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 
 namespace EpsilonWebApp.Api.Authentication;
@@ -31,19 +29,7 @@ internal static class ApiAuthenticationExtensions
         services
             .AddOptions<JwtBearerOptions>(AuthSchemes.ClerkBearer)
             .Configure<IOptions<ClerkOptions>>((options, configuredClerk) =>
-                ConfigureBearer(options, configuredClerk.Value))
-            .PostConfigure<IOptions<ClerkOptions>>((options, configuredClerk) =>
-            {
-                var clerk = configuredClerk.Value;
-                if (!clerk.UseDirectJwks)
-                    return;
-
-                // JwtBearer creates the backchannel before this post-configuration runs.
-                options.ConfigurationManager = new ConfigurationManager<OpenIdConnectConfiguration>(
-                    $"{clerk.Issuer}/.well-known/jwks.json",
-                    new ClerkJwksConfigurationRetriever(clerk.Issuer),
-                    new HttpDocumentRetriever(options.Backchannel!) { RequireHttps = true });
-            });
+                ConfigureBearer(options, configuredClerk.Value));
 
         services
             .AddAuthorizationBuilder()

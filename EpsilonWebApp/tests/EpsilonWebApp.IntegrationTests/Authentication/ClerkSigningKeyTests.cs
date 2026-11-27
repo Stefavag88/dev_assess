@@ -3,27 +3,21 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using EpsilonWebApp.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace EpsilonWebApp.IntegrationTests.Authentication;
 
 public sealed class ClerkSigningKeyTests
 {
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Verification_refreshes_keys_when_Clerk_rotates_them(bool useDirectJwks)
+    [Fact]
+    public async Task Verification_refreshes_keys_when_Clerk_rotates_them()
     {
         using var metadata = new ClerkMetadataHandler();
         await using var baseFactory = new TestWebApplicationFactory(useStaticClerkConfiguration: false);
         await using var factory = baseFactory.WithWebHostBuilder(builder =>
         {
-            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
-                new Dictionary<string, string?> { ["Clerk:UseDirectJwks"] = useDirectJwks.ToString() }));
             builder.ConfigureTestServices(services =>
                 services.Configure<JwtBearerOptions>(TestClerkJwt.Scheme,
                     options => options.BackchannelHttpHandler = metadata));
@@ -41,7 +35,7 @@ public sealed class ClerkSigningKeyTests
         TestClerkJwt.Authenticate(client);
         using var first = await client.GetAsync("/api/customers", cancellationToken);
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
-        Assert.Equal(!useDirectJwks, metadata.DiscoveryRequests > 0);
+        Assert.True(metadata.DiscoveryRequests > 0);
 
         metadata.Rotate();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
