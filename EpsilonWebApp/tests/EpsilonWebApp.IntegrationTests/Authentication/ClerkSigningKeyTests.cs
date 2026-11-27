@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using EpsilonWebApp.IntegrationTests.Infrastructure;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -24,7 +25,8 @@ public sealed class ClerkSigningKeyTests
             builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
                 new Dictionary<string, string?> { ["Clerk:UseDirectJwks"] = useDirectJwks.ToString() }));
             builder.ConfigureTestServices(services =>
-                services.AddHttpClient("ClerkMetadata").ConfigurePrimaryHttpMessageHandler(() => metadata));
+                services.Configure<JwtBearerOptions>(TestClerkJwt.Scheme,
+                    options => options.BackchannelHttpHandler = metadata));
         });
         var cancellationToken = TestContext.Current.CancellationToken;
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions

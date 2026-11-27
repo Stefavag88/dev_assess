@@ -9,11 +9,10 @@ namespace EpsilonWebApp.Api.Authentication;
 
 internal static class ApiAuthenticationExtensions
 {
-    private const string MetadataClientName = "ClerkMetadata";
-
     public static IServiceCollection AddApiAuthentication(this IServiceCollection services)
     {
-        services.AddOptions<ClerkOptions>()
+        services
+            .AddOptions<ClerkOptions>()
             .BindConfiguration(ClerkOptions.SectionName)
             .Validate(options => ClerkOptions.IsHttpsOrigin(options.Issuer),
                 "Clerk:Issuer must be the exact HTTPS Clerk Frontend API origin.")
@@ -24,19 +23,30 @@ internal static class ApiAuthenticationExtensions
                 "Clerk:AuthorizedParties must contain at least one exact HTTPS frontend origin.")
             .ValidateOnStart();
 
-        services.AddHttpClient(MetadataClientName, client => client.Timeout = TimeSpan.FromSeconds(10))
-            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
-
-        services.AddAuthentication()
+        services
+            .AddAuthentication()
             .AddJwtBearer(AuthSchemes.ClerkBearer, _ => { })
             .AddCookie(AuthSchemes.BrowserSession, ConfigureBrowserSession);
-        services.AddOptions<JwtBearerOptions>(AuthSchemes.ClerkBearer)
-            .Configure<IOptions<ClerkOptions>, IHttpClientFactory>((options, configuredClerk, httpClientFactory) =>
+
+        services
+            .AddOptions<JwtBearerOptions>(AuthSchemes.ClerkBearer)
+            .Configure<IOptions<ClerkOptions>>((options, configuredClerk) =>
+                ConfigureBearer(options, configuredClerk.Value))
+            .PostConfigure<IOptions<ClerkOptions>>((options, configuredClerk) =>
             {
-                ConfigureBearer(options, configuredClerk.Value, httpClientFactory.CreateClient(MetadataClientName));
+                var clerk = configuredClerk.Value;
+                if (!clerk.UseDirectJwks)
+                    return;
+
+                // JwtBearer creates the backchannel before this post-configuration runs.
+                options.ConfigurationManager = new ConfigurationManager<OpenIdConnectConfiguration>(
+                    $"{clerk.Issuer}/.well-known/jwks.json",
+                    new ClerkJwksConfigurationRetriever(clerk.Issuer),
+                    new HttpDocumentRetriever(options.Backchannel!) { RequireHttps = true });
             });
 
-        services.AddAuthorizationBuilder()
+        services
+            .AddAuthorizationBuilder()
             .AddPolicy(AuthSchemes.ClerkBearer, policy => policy
                 .AddAuthenticationSchemes(AuthSchemes.ClerkBearer)
                 .RequireAuthenticatedUser())
@@ -79,11 +89,12 @@ internal static class ApiAuthenticationExtensions
         return Task.CompletedTask;
     }
 
-    private static void ConfigureBearer(JwtBearerOptions options, ClerkOptions clerk, HttpClient backchannel)
+    private static void ConfigureBearer(JwtBearerOptions options, ClerkOptions clerk)
     {
         options.Authority = clerk.Issuer;
         options.RequireHttpsMetadata = true;
-        options.Backchannel = backchannel;
+        options.BackchannelTimeout = TimeSpan.FromSeconds(10);
+        options.BackchannelHttpHandler = new HttpClientHandler { AllowAutoRedirect = false };
         options.RefreshOnIssuerKeyNotFound = true;
         options.IncludeErrorDetails = false;
         options.MapInboundClaims = false;
@@ -101,14 +112,6 @@ internal static class ApiAuthenticationExtensions
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromSeconds(5)
         };
-
-        if (clerk.UseDirectJwks)
-        {
-            options.ConfigurationManager = new ConfigurationManager<OpenIdConnectConfiguration>(
-                $"{clerk.Issuer}/.well-known/jwks.json",
-                new ClerkJwksConfigurationRetriever(clerk.Issuer),
-                new HttpDocumentRetriever(backchannel) { RequireHttps = true });
-        }
 
         options.Events = new JwtBearerEvents
         {
