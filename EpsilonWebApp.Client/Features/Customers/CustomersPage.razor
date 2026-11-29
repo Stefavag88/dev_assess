@@ -1,0 +1,66 @@
+@page "/customers"
+
+@using EpsilonWebApp.Client.ApiClients
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+
+<PageTitle>Customers</PageTitle>
+
+<div class="customers-heading">
+    <h1>Customers</h1>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary"
+               StartIcon="@Icons.Material.Filled.Add" Disabled="_isDeleting" OnClick="NewCustomerAsync">
+        New
+    </MudButton>
+</div>
+
+<MudDataGrid T="CustomerResponse" @ref="_grid" ServerData="LoadCustomersAsync"
+             RowsPerPage="20" SortMode="SortMode.None" Filterable="false" ShowColumnOptions="false"
+             SelectOnRowClick="false" HorizontalScrollbar="true" Breakpoint="Breakpoint.None"
+             Hover="true" Dense="true" Outlined="true" Elevation="0">
+    <Columns>
+        <PropertyColumn Property="customer => customer.CompanyName" Title="Company" HeaderStyle="min-width: 10rem;" />
+        <PropertyColumn Property="customer => customer.ContactName" Title="Contact" HeaderStyle="min-width: 10rem;" />
+        <PropertyColumn Property="customer => customer.Address" HeaderStyle="min-width: 10rem;" />
+        <PropertyColumn Property="customer => customer.City" />
+        <PropertyColumn Property="customer => customer.Region" />
+        <PropertyColumn Property="customer => customer.PostalCode" Title="Postal code" />
+        <PropertyColumn Property="customer => customer.Country" />
+        <PropertyColumn Property="customer => customer.Phone" />
+        <TemplateColumn Title="Actions" StickyRight="true">
+            <CellTemplate Context="cell">
+                <div class="customer-actions">
+                    <MudTooltip Text="Update customer">
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary"
+                                       aria-label="Update customer" Disabled="_isDeleting"
+                                       OnClick="@(() => OpenEditorAsync(cell.Item.Id))" />
+                    </MudTooltip>
+                    <MudTooltip Text="Delete customer">
+                        <MudIconButton Icon="@Icons.Material.Filled.DeleteOutline" Size="Size.Small" Color="Color.Error"
+                                       aria-label="Delete customer" Disabled="_isDeleting"
+                                       OnClick="@(() => DeleteCustomerAsync(cell.Item))" />
+                    </MudTooltip>
+                </div>
+            </CellTemplate>
+        </TemplateColumn>
+    </Columns>
+    <LoadingContent>
+        <div class="customers-loading"><LoadingSpinner /></div>
+    </LoadingContent>
+    <NoRecordsContent>
+        @if (_loadError is { } loadError)
+        {
+            <div class="customers-empty">
+                <MudAlert Severity="Severity.Error">@loadError</MudAlert>
+                <MudButton Color="Color.Primary" OnClick="ReloadCustomersAsync">Try again</MudButton>
+            </div>
+        }
+        else
+        {
+            <div class="customers-empty">No customers yet.</div>
+        }
+    </NoRecordsContent>
+    <PagerContent>
+        <MudDataGridPager T="CustomerResponse" PageSizeOptions="[10, 20, 50]" />
+    </PagerContent>
+</MudDataGrid>

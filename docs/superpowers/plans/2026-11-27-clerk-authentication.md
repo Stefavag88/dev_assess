@@ -31,10 +31,10 @@ sequenceDiagram
     API-->>UI: Customer page
 ```
 
-1. On first load or reload, the client calls `GET /api/auth/session` with browser credentials included. A successful response sets the Blazor principal using the cookie-authenticated identity. While the request is pending, the UI shows a loading state.
+1. On first load or reload, the client calls `GET /api/auth/session` with browser credentials included. The UI shows a loading state while the client checks the cookie and prepares Clerk. The client publishes the Blazor principal after matching the cookie to an active Clerk session.
 2. If the session endpoint returns `401` and Clerk has an active session, the client attempts one bearer-to-cookie exchange, then reads the session endpoint again. Without an active Clerk session it shows sign-in. A network failure leaves a retryable error state.
 3. An interactive sign-in uses Clerk's sign-in component. After Clerk reports an active session, the client exchanges a fresh JWT and reads back the cookie-backed session before rendering the signed-in shell.
-4. When Clerk becomes ready, compare its user and session IDs to those from the app cookie before making customer requests. If they differ, clear customer state and replace the app cookie through a new exchange for the current Clerk session. A Clerk SDK initialization failure can leave the existing cookie session visible while customer calls remain unavailable.
+4. When Clerk becomes ready, compare its user and session IDs to those from the app cookie before opening protected routes or making customer requests. If they differ, clear customer state and replace the app cookie through a new exchange for the current Clerk session. A Clerk SDK initialization failure shows a retryable error while protected routes remain unavailable.
 5. If Clerk explicitly reports that the user signed out, clear customer state and attempt app-cookie sign-out. If the server is unreachable, the UI stays signed out and the app ticket expires at its configured limit.
 
 ## API contracts

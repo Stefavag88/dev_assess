@@ -33,10 +33,6 @@ internal sealed class CookieSessionAuthenticationStateProvider(
     public Task RestoreBrowserSessionAsync() => RunSessionOperationAsync(async () =>
     {
         var browserSession = await browserSessionApi.GetBrowserSessionAsync();
-
-        if (!_isClerkInitialized)
-            SetBrowserSession(browserSession);
-
         await SynchronizeBrowserSessionAsync(await GetOrInitializeClerkSessionAsync(), browserSession);
     }, skipWhenSignOutPending: true);
 

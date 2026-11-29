@@ -1,0 +1,53 @@
+<MudDialog>
+    <DialogContent>
+        @if (_isLoading)
+        {
+            <div class="d-flex justify-center py-6"><LoadingSpinner /></div>
+        }
+        else if (_canSave)
+        {
+            <EditForm Model="_form" OnSubmit="SaveAsync" id="customer-editor">
+                <MudGrid Spacing="3">
+                    <MudItem xs="12" sm="6">
+                        <MudTextField Label="Company" @bind-Value="_form.CompanyName" Immediate="true" Disabled="_isSaving" Variant="Variant.Outlined" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField Label="Contact" @bind-Value="_form.ContactName" Immediate="true" Disabled="_isSaving" Variant="Variant.Outlined" />
+                    </MudItem>
+                    <MudItem xs="12">
+                        <MudTextField Label="Address" @bind-Value="_form.Address" Immediate="true" Disabled="_isSaving" Variant="Variant.Outlined" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField Label="City" @bind-Value="_form.City" Immediate="true" Disabled="_isSaving" Variant="Variant.Outlined" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField Label="Region" @bind-Value="_form.Region" Immediate="true" Disabled="_isSaving" Variant="Variant.Outlined" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField Label="Postal code" @bind-Value="_form.PostalCode" Immediate="true" Disabled="_isSaving" Variant="Variant.Outlined" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField Label="Country" @bind-Value="_form.Country" Immediate="true" Disabled="_isSaving" Variant="Variant.Outlined" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField Label="Phone" @bind-Value="_form.Phone" InputType="InputType.Telephone"
+                                      Immediate="true" Disabled="_isSaving" Variant="Variant.Outlined" />
+                    </MudItem>
+                </MudGrid>
+            </EditForm>
+        }
+        @if (_saveError is { } saveError)
+        {
+            <MudAlert Severity="Severity.Error" Class="mt-4">@saveError</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (_isSaving)
+        {
+            <LoadingSpinner />
+        }
+        <MudButton OnClick="Dialog.Cancel" Disabled="_isSaving">Cancel</MudButton>
+        <MudButton ButtonType="ButtonType.Submit" form="customer-editor" Variant="Variant.Filled"
+                   Color="Color.Primary" Disabled="@(!_canSave || _isSaving)">Save</MudButton>
+    </DialogActions>
+</MudDialog>
