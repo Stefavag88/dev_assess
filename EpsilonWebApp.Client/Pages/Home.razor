@@ -8,10 +8,10 @@
 
 <PageTitle>Epsilon Web App</PageTitle>
 
-@if (IsAuthenticationLoading || SessionAuthentication.CanShowClerkSignIn)
+@if (SessionAuthentication.IsAuthenticationLoading || SessionAuthentication.CanShowClerkSignIn)
 {
     <div class="centered-content">
-        @if (IsAuthenticationLoading)
+        @if (SessionAuthentication.IsAuthenticationLoading)
         {
             <LoadingSpinner />
         }
@@ -41,10 +41,6 @@ else
 }
 
 @code {
-    private bool IsAuthenticationLoading => SessionAuthentication.IsAuthenticationInProgress
-        || (!SessionAuthentication.HasBrowserSession && !SessionAuthentication.CanShowClerkSignIn
-            && SessionAuthentication.AuthenticationErrorMessage is null);
-
     protected override void OnInitialized() => SessionAuthentication.AuthenticationStatusChanged += OnAuthenticationStatusChanged;
 
     private void OnAuthenticationStatusChanged() => _ = InvokeAsync(StateHasChanged);

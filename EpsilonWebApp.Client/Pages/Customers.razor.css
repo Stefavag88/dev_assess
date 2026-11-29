@@ -1,0 +1,30 @@
+.customers-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.customers-heading h1 {
+    margin: 0;
+}
+
+.customers-heading ::deep .mud-button {
+    text-transform: none;
+}
+
+.customer-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    white-space: nowrap;
+}
+
+.customers-loading,
+.customers-empty {
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    padding: 1.5rem 0;
+}

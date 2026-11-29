@@ -25,6 +25,8 @@ internal sealed class CookieSessionAuthenticationStateProvider(
     public string? AuthenticationErrorMessage { get; private set; }
     public bool CanShowClerkSignIn => _isClerkInitialized && !_hasActiveClerkSession
         && !_isSignOutPending && !HasBrowserSession && AuthenticationErrorMessage is null;
+    public bool IsAuthenticationLoading => IsAuthenticationInProgress
+        || (!HasBrowserSession && !CanShowClerkSignIn && AuthenticationErrorMessage is null);
 
     public override Task<AuthenticationState> GetAuthenticationStateAsync() => Task.FromResult(_authenticationState);
 
