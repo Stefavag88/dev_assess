@@ -42,10 +42,14 @@ public partial class CustomersPage : IDisposable
         var parameters = new DialogParameters<CustomerEditorDialog> { { dialog => dialog.CustomerId, customerId } };
         var options = new DialogOptions
         {
-            FullWidth = true, MaxWidth = MaxWidth.Small, BackdropClick = false, CloseOnNavigation = true
+            FullWidth = true,
+            MaxWidth = MaxWidth.Small,
+            BackdropClick = false,
+            CloseOnNavigation = true
         };
-        var dialog = await DialogService.ShowAsync<CustomerEditorDialog>(
-            customerId is null ? "New customer" : "Update customer", parameters, options);
+
+        var dialogTitle = customerId is null ? "New customer" : "Update customer";
+        var dialog = await DialogService.ShowAsync<CustomerEditorDialog>(dialogTitle, parameters, options);
 
         if (await dialog.Result is { Canceled: false })
         {
@@ -60,6 +64,7 @@ public partial class CustomersPage : IDisposable
             return;
 
         _isDeleting = true;
+
         try
         {
             var name = customer.CompanyName ?? customer.ContactName;
@@ -73,6 +78,7 @@ public partial class CustomersPage : IDisposable
                 return;
 
             using var response = await CustomerApi.DeleteCustomerAsync(customer.Id);
+
             if (response.IsSuccessful)
                 Snackbar.Add("Customer deleted.", Severity.Success);
             else if (response.StatusCode == HttpStatusCode.NotFound)
