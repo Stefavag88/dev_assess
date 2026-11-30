@@ -1,9 +1,8 @@
+using EpsilonWebApp.Contracts.Authentication;
 using Refit;
 using System.Net;
 
 namespace EpsilonWebApp.Client.Authentication;
-
-internal sealed record BrowserSessionResponse(string UserId, string SessionId, DateTimeOffset ExpiresAtUtc, string CsrfToken);
 
 internal sealed class BrowserSessionApiClient(IBrowserSessionApi sessionApi)
 {

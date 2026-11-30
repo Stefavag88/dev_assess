@@ -11,7 +11,7 @@ public sealed class CreateCustomerTests : CustomerApiTest
     {
         var request = new
         {
-            companyName = "Acme",
+            companyName = new string('A', 100),
             contactName = "Alex",
             address = "1 Main Street",
             city = "Athens",
@@ -40,12 +40,29 @@ public sealed class CreateCustomerTests : CustomerApiTest
     [Fact]
     public async Task Create_allows_omitted_customer_fields()
     {
-        using var response = await Client.PostAsJsonAsync("/api/customers", new { companyName = (string?)null }, CancellationToken);
+        using var response = await Client.PostAsJsonAsync("/api/customers", new { city = "Athens" }, CancellationToken);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var created = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.Equal(JsonValueKind.Null, created.GetProperty("companyName").ValueKind);
         Assert.Equal(JsonValueKind.Null, created.GetProperty("phone").ValueKind);
+    }
+
+    [Fact]
+    public async Task Create_rejects_a_company_name_over_100_characters()
+    {
+        using var response = await Client.PostAsJsonAsync("/api/customers",
+            new { companyName = new string('A', 101) }, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var field = Assert.Single(problem.GetProperty("errors").EnumerateObject());
+        Assert.Equal("CompanyName", field.Name, ignoreCase: true);
+        Assert.NotEmpty(field.Value.EnumerateArray());
+
+        var page = await Client.GetFromJsonAsync<JsonElement>("/api/customers", CancellationToken);
+        Assert.Equal(0, page.GetProperty("totalCount").GetInt32());
     }
 
     [Fact]

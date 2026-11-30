@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.HttpLogging;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddApiProblemDetails();
+builder.Services.AddValidation();
 builder.Services.AddApiAuthentication();
 builder.Services.AddHttpLogging(options =>
 {

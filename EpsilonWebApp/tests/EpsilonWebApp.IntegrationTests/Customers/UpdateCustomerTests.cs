@@ -44,6 +44,27 @@ public sealed class UpdateCustomerTests : CustomerApiTest
     }
 
     [Fact]
+    public async Task Update_rejects_a_company_name_over_100_characters()
+    {
+        var customer = CreateCustomer(new CustomerDetails(CompanyName: "Original"));
+        await SeedAsync(customer);
+        var url = $"/api/customers/{customer.Id}";
+
+        using var response = await Client.PutAsJsonAsync(url,
+            new { companyName = new string('A', 101) }, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        var field = Assert.Single(problem.GetProperty("errors").EnumerateObject());
+        Assert.Equal("CompanyName", field.Name, ignoreCase: true);
+        Assert.NotEmpty(field.Value.EnumerateArray());
+
+        var saved = await Client.GetFromJsonAsync<JsonElement>(url, CancellationToken);
+        Assert.Equal("Original", saved.GetProperty("companyName").GetString());
+    }
+
+    [Fact]
     public async Task Update_with_an_unknown_id_returns_not_found()
     {
         using var response = await Client.PutAsJsonAsync($"/api/customers/{Guid.NewGuid()}",

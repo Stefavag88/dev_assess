@@ -23,6 +23,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EpsilonWebApp.UnitTests", "
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EpsilonWebApp.IntegrationTests", "EpsilonWebApp\tests\EpsilonWebApp.IntegrationTests\EpsilonWebApp.IntegrationTests.csproj", "{A79B70B6-DFDE-4778-9784-55D0F9583F87}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EpsilonWebApp.Contracts", "EpsilonWebApp.Contracts\EpsilonWebApp.Contracts.csproj", "{87CDB702-8836-49EB-932A-F816E24C18B8}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -61,6 +63,10 @@ Global
 		{A79B70B6-DFDE-4778-9784-55D0F9583F87}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A79B70B6-DFDE-4778-9784-55D0F9583F87}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A79B70B6-DFDE-4778-9784-55D0F9583F87}.Release|Any CPU.Build.0 = Release|Any CPU
+		{87CDB702-8836-49EB-932A-F816E24C18B8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{87CDB702-8836-49EB-932A-F816E24C18B8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{87CDB702-8836-49EB-932A-F816E24C18B8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{87CDB702-8836-49EB-932A-F816E24C18B8}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

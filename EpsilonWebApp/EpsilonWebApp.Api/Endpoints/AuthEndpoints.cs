@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using EpsilonWebApp.Api.Authentication;
+using EpsilonWebApp.Contracts.Authentication;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -70,7 +71,4 @@ internal static class AuthEndpoints
         await context.SignOutAsync(AuthSchemes.BrowserSession);
         return TypedResults.NoContent();
     }
-
-    private sealed record BrowserSessionResponse(
-        string UserId, string SessionId, DateTimeOffset ExpiresAtUtc, string CsrfToken);
 }

@@ -1,4 +1,5 @@
 using EpsilonWebApp.Client.ApiClients;
+using EpsilonWebApp.Contracts.Customers;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Refit;
@@ -67,7 +68,7 @@ public partial class CustomerEditorDialog
 
         try
         {
-            var request = new CustomerWriteRequest(
+            var request = new CustomerRequest(
                 _form.CompanyName, _form.ContactName, _form.Address, _form.City,
                 _form.Region, _form.PostalCode, _form.Country, _form.Phone);
 

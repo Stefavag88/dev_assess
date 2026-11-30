@@ -1,4 +1,5 @@
 using EpsilonWebApp.Client.ApiClients;
+using EpsilonWebApp.Contracts.Customers;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using System.Net;

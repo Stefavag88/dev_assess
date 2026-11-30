@@ -4,6 +4,7 @@ using EpsilonWebApp.Application.Customers;
 using EpsilonWebApp.Application.Customers.CreateCustomer;
 using EpsilonWebApp.Application.Customers.DeleteCustomer;
 using EpsilonWebApp.Application.Customers.UpdateCustomer;
+using EpsilonWebApp.Contracts.Customers;
 using EpsilonWebApp.Core.Common;
 
 namespace EpsilonWebApp.Api.Endpoints;
@@ -23,7 +24,9 @@ public static class CustomerEndpoints
             int pageSize = PagedRequest.DefaultPageSize) =>
         {
             var page = await queries.GetPageAsync(new PagedRequest(pageNumber, pageSize), cancellationToken);
-            return TypedResults.Ok(page);
+            return TypedResults.Ok(new CustomerPageResponse(
+                page.Items.Select(ToCustomerResponse).ToArray(),
+                page.PageNumber, page.PageSize, page.TotalCount, page.TotalPages));
         })
         .WithName("ListCustomers");
 
@@ -31,38 +34,39 @@ public static class CustomerEndpoints
         group.MapGet("/{id:guid}", async (Guid id, ICustomerQueries queries, CancellationToken cancellationToken) =>
         {
             var customer = await queries.GetByIdAsync(id, cancellationToken);
-            return customer is null ? CustomerErrors.NotFound.ToProblem() : Results.Ok(customer);
+            return customer is null ? CustomerErrors.NotFound.ToProblem() : Results.Ok(ToCustomerResponse(customer));
         })
         .WithName("GetCustomer")
-        .Produces<CustomerDto>()
+        .Produces<CustomerResponse>()
         .ProducesProblem(StatusCodes.Status404NotFound);
 
 
         group.MapPost("", async (
-            CustomerWriteRequest request,
+            CustomerRequest request,
             CreateCustomerHandler handler,
             CancellationToken cancellationToken) =>
         {
-            var result = await handler.HandleAsync(request, cancellationToken);
+            var result = await handler.HandleAsync(ToWriteRequest(request), cancellationToken);
             return result.ToHttpResult(customer =>
-                Results.CreatedAtRoute("GetCustomer", new { id = customer.Id }, customer));
+                Results.CreatedAtRoute("GetCustomer", new { id = customer.Id }, ToCustomerResponse(customer)));
         })
         .WithName("CreateCustomer")
-        .Produces<CustomerDto>(StatusCodes.Status201Created)
+        .Produces<CustomerResponse>(StatusCodes.Status201Created)
         .ProducesValidationProblem();
 
 
         group.MapPut("/{id:guid}", async (
             Guid id,
-            CustomerWriteRequest request,
+            CustomerRequest request,
             UpdateCustomerHandler handler,
             CancellationToken cancellationToken) =>
         {
-            var result = await handler.HandleAsync(id, request, cancellationToken);
+            var result = await handler.HandleAsync(id, ToWriteRequest(request), cancellationToken);
             return result.ToHttpResult(Results.NoContent);
         })
         .WithName("UpdateCustomer")
         .Produces(StatusCodes.Status204NoContent)
+        .ProducesValidationProblem()
         .ProducesProblem(StatusCodes.Status404NotFound);
 
 
@@ -75,4 +79,12 @@ public static class CustomerEndpoints
         .Produces(StatusCodes.Status204NoContent)
         .ProducesProblem(StatusCodes.Status404NotFound);
     }
+
+    private static CustomerWriteRequest ToWriteRequest(CustomerRequest request) =>
+        new(request.CompanyName, request.ContactName, request.Address, request.City,
+            request.Region, request.PostalCode, request.Country, request.Phone);
+
+    private static CustomerResponse ToCustomerResponse(CustomerDto customer) =>
+        new(customer.Id, customer.CompanyName, customer.ContactName, customer.Address, customer.City,
+            customer.Region, customer.PostalCode, customer.Country, customer.Phone);
 }

@@ -1,3 +1,4 @@
+using EpsilonWebApp.Contracts.Authentication;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 

@@ -1,4 +1,5 @@
-using EpsilonWebApp.Client.Authentication;
+using EpsilonWebApp.Contracts.Authentication;
+using EpsilonWebApp.Contracts.Customers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -8,5 +9,5 @@ namespace EpsilonWebApp.Client.ApiClients;
 [JsonSerializable(typeof(BrowserSessionResponse))]
 [JsonSerializable(typeof(CustomerResponse))]
 [JsonSerializable(typeof(CustomerPageResponse))]
-[JsonSerializable(typeof(CustomerWriteRequest))]
+[JsonSerializable(typeof(CustomerRequest))]
 internal sealed partial class ApiClientJsonContext : JsonSerializerContext;

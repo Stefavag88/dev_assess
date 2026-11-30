@@ -1,3 +1,4 @@
+using EpsilonWebApp.Contracts.Authentication;
 using Refit;
 
 namespace EpsilonWebApp.Client.Authentication;

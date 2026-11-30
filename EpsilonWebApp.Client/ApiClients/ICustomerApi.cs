@@ -1,3 +1,4 @@
+using EpsilonWebApp.Contracts.Customers;
 using Refit;
 
 namespace EpsilonWebApp.Client.ApiClients;
@@ -17,13 +18,13 @@ internal interface ICustomerApi
 
     [Post("/api/customers")]
     Task<ApiResponse<CustomerResponse>> CreateCustomerAsync(
-        [Body] CustomerWriteRequest request,
+        [Body] CustomerRequest request,
         CancellationToken cancellationToken = default);
 
     [Put("/api/customers/{id}")]
     Task<IApiResponse> UpdateCustomerAsync(
         Guid id,
-        [Body] CustomerWriteRequest request,
+        [Body] CustomerRequest request,
         CancellationToken cancellationToken = default);
 
     [Delete("/api/customers/{id}")]
