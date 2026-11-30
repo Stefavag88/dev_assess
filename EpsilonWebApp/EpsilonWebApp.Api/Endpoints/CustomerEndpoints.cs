@@ -4,8 +4,9 @@ using EpsilonWebApp.Application.Customers;
 using EpsilonWebApp.Application.Customers.CreateCustomer;
 using EpsilonWebApp.Application.Customers.DeleteCustomer;
 using EpsilonWebApp.Application.Customers.UpdateCustomer;
+using EpsilonWebApp.Contracts.Common;
 using EpsilonWebApp.Contracts.Customers;
-using EpsilonWebApp.Core.Common;
+using Microsoft.AspNetCore.Mvc;
 
 namespace EpsilonWebApp.Api.Endpoints;
 
@@ -20,15 +21,26 @@ public static class CustomerEndpoints
         group.MapGet("", async (
             ICustomerQueries queries,
             CancellationToken cancellationToken,
+            [FromQuery] string[]? sort,
             int pageNumber = PagedRequest.DefaultPageNumber,
             int pageSize = PagedRequest.DefaultPageSize) =>
         {
-            var page = await queries.GetPageAsync(new PagedRequest(pageNumber, pageSize), cancellationToken);
-            return TypedResults.Ok(new CustomerPageResponse(
+            if (!ModelBindingExtensions.TryBindPagedRequest(pageNumber, pageSize, sort, out var request))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["sort"] = ["Specify a field followed by :asc or :desc for each sort option."]
+                });
+            }
+
+            var result = await queries.GetPageAsync(request, cancellationToken);
+            return result.ToHttpResult(page => Results.Ok(new CustomerPageResponse(
                 page.Items.Select(ToCustomerResponse).ToArray(),
-                page.PageNumber, page.PageSize, page.TotalCount, page.TotalPages));
+                page.PageNumber, page.PageSize, page.TotalCount, page.TotalPages)));
         })
-        .WithName("ListCustomers");
+        .WithName("ListCustomers")
+        .Produces<CustomerPageResponse>()
+        .ProducesValidationProblem();
 
 
         group.MapGet("/{id:guid}", async (Guid id, ICustomerQueries queries, CancellationToken cancellationToken) =>

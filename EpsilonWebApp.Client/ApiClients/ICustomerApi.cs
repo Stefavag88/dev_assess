@@ -1,3 +1,4 @@
+using EpsilonWebApp.Contracts.Common;
 using EpsilonWebApp.Contracts.Customers;
 using Refit;
 
@@ -7,8 +8,7 @@ internal interface ICustomerApi
 {
     [Get("/api/customers")]
     Task<ApiResponse<CustomerPageResponse>> ListCustomersAsync(
-        int pageNumber = 1,
-        int pageSize = 20,
+        [Query, QueryConverter(typeof(PagedRequestQueryConverter))] PagedRequest request,
         CancellationToken cancellationToken = default);
 
     [Get("/api/customers/{id}")]

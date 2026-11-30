@@ -4,6 +4,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\EpsilonWebApp.Contracts\EpsilonWebApp.Contracts.csproj" />
     <ProjectReference Include="..\EpsilonWebApp.Core\EpsilonWebApp.Core.csproj" />
     <ProjectReference Include="..\EpsilonWebApp.Domain\EpsilonWebApp.Domain.csproj" />
   </ItemGroup>

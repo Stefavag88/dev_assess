@@ -1,6 +1,7 @@
-using System.Linq.Expressions;
+using EpsilonWebApp.Contracts.Common;
 using EpsilonWebApp.Core.Common;
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 
 namespace EpsilonWebApp.Infrastructure.Queries.Extensions;
 
@@ -19,6 +20,7 @@ public static class QueryablePagingExtensions
 
         var totalCount = await query.CountAsync(cancellationToken);
         var offset = (long)(pageNumber - 1) * pageSize;
+
         IReadOnlyList<TDto> items = offset >= totalCount
             ? []
             : await query.Skip((int)offset).Take(pageSize).Select(selector).ToListAsync(cancellationToken);

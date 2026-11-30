@@ -1,4 +1,5 @@
 using EpsilonWebApp.Client.ApiClients;
+using EpsilonWebApp.Client.Components;
 using EpsilonWebApp.Contracts.Customers;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
@@ -21,7 +22,7 @@ public partial class CustomersPage : IDisposable
     private async Task<GridData<CustomerResponse>> LoadCustomersAsync(
         GridState<CustomerResponse> state, CancellationToken cancellationToken)
     {
-        using var response = await CustomerApi.ListCustomersAsync(state.Page + 1, state.PageSize, cancellationToken);
+        using var response = await CustomerApi.ListCustomersAsync(state.ToPagedRequest(), cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
         if (!response.IsSuccessful || response.Content is not { } page)
@@ -35,6 +36,8 @@ public partial class CustomersPage : IDisposable
         _loadError = null;
         return new GridData<CustomerResponse> { Items = page.Items, TotalItems = page.TotalCount };
     }
+
+    private void ResetPageOnSort() => _grid?.NavigateTo(Page.First);
 
     private Task NewCustomerAsync() => OpenEditorAsync(null);
 

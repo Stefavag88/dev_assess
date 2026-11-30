@@ -15,11 +15,12 @@
 </div>
 
 <MudDataGrid T="CustomerResponse" @ref="_grid" ServerData="LoadCustomersAsync"
-             RowsPerPage="20" SortMode="SortMode.None" Filterable="false" ShowColumnOptions="false"
+             RowsPerPage="20" SortMode="SortMode.Single" SortChanged="ResetPageOnSort" Filterable="false" ShowColumnOptions="false"
              SelectOnRowClick="false" HorizontalScrollbar="true" Breakpoint="Breakpoint.None"
              Hover="true" Dense="true" Outlined="true" Elevation="0">
     <Columns>
-        <PropertyColumn Property="customer => customer.CompanyName" Title="Company" HeaderStyle="min-width: 10rem;" />
+        <PropertyColumn Property="customer => customer.CompanyName" Title="Company"
+                        InitialDirection="SortDirection.Ascending" HeaderStyle="min-width: 10rem;" />
         <PropertyColumn Property="customer => customer.ContactName" Title="Contact" HeaderStyle="min-width: 10rem;" />
         <PropertyColumn Property="customer => customer.Address" HeaderStyle="min-width: 10rem;" />
         <PropertyColumn Property="customer => customer.City" />
@@ -27,7 +28,7 @@
         <PropertyColumn Property="customer => customer.PostalCode" Title="Postal code" />
         <PropertyColumn Property="customer => customer.Country" />
         <PropertyColumn Property="customer => customer.Phone" />
-        <TemplateColumn Title="Actions" StickyRight="true">
+        <TemplateColumn Title="Actions" StickyRight="true" Sortable="false">
             <CellTemplate Context="cell">
                 <div class="customer-actions">
                     <MudTooltip Text="Update customer">

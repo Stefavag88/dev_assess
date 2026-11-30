@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using EpsilonWebApp.Application.Customers;
+using EpsilonWebApp.Contracts.Common;
 using EpsilonWebApp.Core.Common;
+using EpsilonWebApp.Core.Result;
 using EpsilonWebApp.IntegrationTests.Authentication;
 using EpsilonWebApp.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
@@ -74,7 +76,7 @@ public sealed class ExceptionHandlingTests
 
     private sealed class ThrowingCustomerQueries : ICustomerQueries
     {
-        public Task<PagedResult<CustomerDto>> GetPageAsync(PagedRequest request, CancellationToken cancellationToken) =>
+        public Task<Result<PagedResult<CustomerDto>>> GetPageAsync(PagedRequest request, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("Private failure detail");
 
         public Task<CustomerDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
