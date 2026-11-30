@@ -6,7 +6,7 @@ using System.Net;
 using System.Security.Claims;
 using System.Text.Json;
 
-namespace EpsilonWebApp.Client.Authentication;
+namespace EpsilonWebApp.Client.Features.Authentication.Services;
 
 internal sealed class CookieSessionAuthenticationStateProvider(
     ClerkBrowserInterop clerkInterop,

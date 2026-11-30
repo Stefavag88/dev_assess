@@ -1,7 +1,7 @@
 using EpsilonWebApp.Contracts.Common;
 using Refit;
 
-namespace EpsilonWebApp.Client.ApiClients;
+namespace EpsilonWebApp.Client.Infrastructure.Api;
 
 internal sealed class PagedRequestQueryConverter : IQueryConverter<PagedRequest>
 {

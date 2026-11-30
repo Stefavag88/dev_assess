@@ -1,4 +1,4 @@
-namespace EpsilonWebApp.Client.Authentication;
+namespace EpsilonWebApp.Client.Features.Authentication.Services;
 
 public sealed class CustomerSession
 {

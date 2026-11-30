@@ -1,8 +1,9 @@
+using EpsilonWebApp.Client.Infrastructure.Api;
 using EpsilonWebApp.Contracts.Authentication;
 using Refit;
 using System.Net;
 
-namespace EpsilonWebApp.Client.Authentication;
+namespace EpsilonWebApp.Client.Features.Authentication.Services;
 
 internal sealed class BrowserSessionApiClient(IBrowserSessionApi sessionApi)
 {

@@ -1,12 +1,13 @@
-using EpsilonWebApp.Client.ApiClients;
-using EpsilonWebApp.Client.Authentication;
+using EpsilonWebApp.Client.Infrastructure.Api;
+using EpsilonWebApp.Client.Features.Authentication.Services;
+using EpsilonWebApp.Client.Features.Customers.Services;
 using EpsilonWebApp.Contracts.Customers;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Refit;
 using System.Net;
 
-namespace EpsilonWebApp.Client.Features.Customers;
+namespace EpsilonWebApp.Client.Features.Customers.Components;
 
 public partial class CustomerEditorDialog
 {

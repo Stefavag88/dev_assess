@@ -1,7 +1,7 @@
 using EpsilonWebApp.Contracts.Authentication;
 using Refit;
 
-namespace EpsilonWebApp.Client.Authentication;
+namespace EpsilonWebApp.Client.Infrastructure.Api;
 
 internal interface IBrowserSessionApi
 {

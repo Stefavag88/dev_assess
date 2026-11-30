@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Components.WebAssembly.Http;
 
-namespace EpsilonWebApp.Client.ApiClients;
+namespace EpsilonWebApp.Client.Infrastructure.Handlers;
 
 internal sealed class BrowserSessionCookieHandler : DelegatingHandler
 {

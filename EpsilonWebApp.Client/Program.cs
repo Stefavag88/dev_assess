@@ -1,6 +1,6 @@
 using EpsilonWebApp.Client;
-using EpsilonWebApp.Client.ApiClients;
-using EpsilonWebApp.Client.Authentication;
+using EpsilonWebApp.Client.Infrastructure.Api;
+using EpsilonWebApp.Client.Features.Authentication.Services;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;

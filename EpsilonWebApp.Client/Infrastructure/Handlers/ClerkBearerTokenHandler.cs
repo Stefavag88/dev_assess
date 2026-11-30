@@ -1,9 +1,9 @@
-using EpsilonWebApp.Client.Authentication;
+using EpsilonWebApp.Client.Features.Authentication.Services;
 using Microsoft.AspNetCore.Components.WebAssembly.Http;
 using System.Net;
 using System.Net.Http.Headers;
 
-namespace EpsilonWebApp.Client.ApiClients;
+namespace EpsilonWebApp.Client.Infrastructure.Handlers;
 
 internal sealed class ClerkBearerTokenHandler(Uri apiBaseAddress, CookieSessionAuthenticationStateProvider authentication)
     : DelegatingHandler

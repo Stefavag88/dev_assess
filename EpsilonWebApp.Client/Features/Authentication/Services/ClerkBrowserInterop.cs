@@ -2,7 +2,7 @@ using EpsilonWebApp.Contracts.Authentication;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
-namespace EpsilonWebApp.Client.Authentication;
+namespace EpsilonWebApp.Client.Features.Authentication.Services;
 
 internal sealed record ClerkSessionIdentity(string UserId, string SessionId, string? PrimaryEmailAddress)
 {

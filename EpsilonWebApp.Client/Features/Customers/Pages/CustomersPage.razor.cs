@@ -1,12 +1,14 @@
-using EpsilonWebApp.Client.ApiClients;
-using EpsilonWebApp.Client.Authentication;
-using EpsilonWebApp.Client.Components;
+using EpsilonWebApp.Client.Infrastructure.Api;
+using EpsilonWebApp.Client.Features.Authentication.Services;
+using EpsilonWebApp.Client.Features.Customers.Components;
+using EpsilonWebApp.Client.Features.Customers.Services;
+using EpsilonWebApp.Client.Shared.Extensions;
 using EpsilonWebApp.Contracts.Customers;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using System.Net;
 
-namespace EpsilonWebApp.Client.Features.Customers;
+namespace EpsilonWebApp.Client.Features.Customers.Pages;
 
 public partial class CustomersPage : IDisposable
 {

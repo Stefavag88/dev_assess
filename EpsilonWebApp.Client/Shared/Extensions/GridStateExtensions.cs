@@ -3,7 +3,7 @@ using EpsilonWebApp.Contracts.Common;
 using MudBlazor;
 using SortDirection = EpsilonWebApp.Contracts.Common.SortDirection;
 
-namespace EpsilonWebApp.Client.Components;
+namespace EpsilonWebApp.Client.Shared.Extensions;
 
 internal static class GridStateExtensions
 {

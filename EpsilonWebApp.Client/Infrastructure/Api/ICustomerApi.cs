@@ -1,9 +1,10 @@
-using EpsilonWebApp.Client.Authentication;
+using EpsilonWebApp.Client.Features.Authentication.Services;
+using EpsilonWebApp.Client.Infrastructure.Handlers;
 using EpsilonWebApp.Contracts.Common;
 using EpsilonWebApp.Contracts.Customers;
 using Refit;
 
-namespace EpsilonWebApp.Client.ApiClients;
+namespace EpsilonWebApp.Client.Infrastructure.Api;
 
 internal interface ICustomerApi
 {

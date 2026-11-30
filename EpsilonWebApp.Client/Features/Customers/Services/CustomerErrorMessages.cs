@@ -5,7 +5,7 @@ using System.Text.Json;
 using EpsilonWebApp.Core.Customers;
 using Refit;
 
-namespace EpsilonWebApp.Client.Features.Customers;
+namespace EpsilonWebApp.Client.Features.Customers.Services;
 
 internal static class CustomerErrorMessages
 {

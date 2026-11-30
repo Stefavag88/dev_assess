@@ -3,7 +3,7 @@ using EpsilonWebApp.Contracts.Customers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace EpsilonWebApp.Client.ApiClients;
+namespace EpsilonWebApp.Client.Infrastructure.Api;
 
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(BrowserSessionResponse))]

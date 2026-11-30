@@ -1,7 +1,8 @@
+using EpsilonWebApp.Client.Features.Customers.Services;
 using EpsilonWebApp.Core.Customers;
 using System.ComponentModel.DataAnnotations;
 
-namespace EpsilonWebApp.Client.Features.Customers;
+namespace EpsilonWebApp.Client.Features.Customers.Components;
 
 internal sealed class CustomerForm
 {
