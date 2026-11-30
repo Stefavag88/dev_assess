@@ -64,7 +64,8 @@ public static class CustomerEndpoints
         })
         .WithName("CreateCustomer")
         .Produces<CustomerResponse>(StatusCodes.Status201Created)
-        .ProducesValidationProblem();
+        .ProducesValidationProblem()
+        .ProducesProblem(StatusCodes.Status409Conflict);
 
 
         group.MapPut("/{id:guid}", async (
@@ -79,7 +80,8 @@ public static class CustomerEndpoints
         .WithName("UpdateCustomer")
         .Produces(StatusCodes.Status204NoContent)
         .ProducesValidationProblem()
-        .ProducesProblem(StatusCodes.Status404NotFound);
+        .ProducesProblem(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status409Conflict);
 
 
         group.MapDelete("/{id:guid}", async (Guid id, DeleteCustomerHandler handler, CancellationToken cancellationToken) =>

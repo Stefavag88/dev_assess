@@ -34,17 +34,22 @@ namespace EpsilonWebApp.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("CompanyName")
+                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("ContactName")
-                        .HasColumnType("nvarchar(max)");
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Country")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Phone")
-                        .HasColumnType("nvarchar(max)");
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("PostalCode")
                         .HasColumnType("nvarchar(max)");
@@ -56,7 +61,11 @@ namespace EpsilonWebApp.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CompanyName", "Id");
 
-                    b.ToTable("Customers");
+                    b.HasIndex("CompanyName", "ContactName", "Phone")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Customers_CompanyName_ContactName_Phone");
+
+                    b.ToTable("Customers", (string)null);
                 });
 #pragma warning restore 612, 618
         }

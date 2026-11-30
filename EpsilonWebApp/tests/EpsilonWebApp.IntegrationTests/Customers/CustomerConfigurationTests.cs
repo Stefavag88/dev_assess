@@ -19,7 +19,7 @@ public sealed class CustomerConfigurationTests
         var customer = db.Model.FindEntityType(typeof(Customer))!;
         var companyName = customer.FindProperty(nameof(Customer.CompanyName))!;
         Assert.Equal("nvarchar(100)", companyName.GetColumnType());
-        Assert.True(companyName.IsNullable);
+        Assert.False(companyName.IsNullable);
 
         var index = Assert.Single(customer.GetIndexes(),
             index => index.GetDatabaseName() == "IX_Customers_CompanyName_Id");
@@ -29,7 +29,7 @@ public sealed class CustomerConfigurationTests
     }
 
     [Fact]
-    public void Sql_server_migrations_match_the_model_and_create_the_paging_index()
+    public void Sql_server_migrations_make_the_customer_details_required_and_unique()
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlServer()
@@ -39,7 +39,10 @@ public sealed class CustomerConfigurationTests
         Assert.False(db.Database.HasPendingModelChanges());
 
         var migrationSql = db.GetService<IMigrator>().GenerateScript();
-        Assert.Contains("ALTER TABLE [Customers] ALTER COLUMN [CompanyName] nvarchar(100) NULL", migrationSql);
+        Assert.Contains("ALTER TABLE [Customers] ALTER COLUMN [CompanyName] nvarchar(100) NOT NULL", migrationSql);
+        Assert.Contains("ALTER TABLE [Customers] ALTER COLUMN [ContactName] nvarchar(100) NOT NULL", migrationSql);
+        Assert.Contains("ALTER TABLE [Customers] ALTER COLUMN [Phone] nvarchar(50) NOT NULL", migrationSql);
         Assert.Contains("CREATE INDEX [IX_Customers_CompanyName_Id] ON [Customers] ([CompanyName], [Id])", migrationSql);
+        Assert.Contains("CREATE UNIQUE INDEX [UX_Customers_CompanyName_ContactName_Phone] ON [Customers] ([CompanyName], [ContactName], [Phone])", migrationSql);
     }
 }

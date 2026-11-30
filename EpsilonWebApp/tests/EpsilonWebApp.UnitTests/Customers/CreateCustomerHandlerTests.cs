@@ -12,7 +12,7 @@ public sealed class CreateCustomerHandlerTests
         await using var db = CustomerTestDbContext.Create();
         var customerId = Guid.Parse("a843426e-6b93-4852-bcac-84b5798f80c4");
         var handler = new CreateCustomerHandler(db, new FixedCustomerIdGenerator(customerId));
-        var request = new CustomerWriteRequest("Acme", null, null, null, null, null, null, "210 000 0000");
+        var request = new CustomerWriteRequest("Acme", "Alex", null, null, null, null, null, "210 000 0000");
         var cancellationToken = TestContext.Current.CancellationToken;
 
         var result = await handler.HandleAsync(request, cancellationToken);

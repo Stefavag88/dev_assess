@@ -1,1 +1,5 @@
-<Project Sdk="Microsoft.NET.Sdk" />
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\EpsilonWebApp\EpsilonWebApp.Core\EpsilonWebApp.Core.csproj" />
+  </ItemGroup>
+</Project>

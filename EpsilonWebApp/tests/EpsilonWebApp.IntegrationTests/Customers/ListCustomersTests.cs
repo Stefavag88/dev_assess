@@ -23,7 +23,7 @@ public sealed class ListCustomersTests : CustomerApiTest
     public async Task Pages_are_ordered_by_company_and_id()
     {
         var first = CreateCustomer(new CustomerDetails(CompanyName: "Acme"), Guid.Parse("00000000-0000-0000-0000-000000000001"));
-        var second = CreateCustomer(new CustomerDetails(CompanyName: "Acme"), Guid.Parse("00000000-0000-0000-0000-000000000002"));
+        var second = CreateCustomer(new CustomerDetails(CompanyName: "Acme", Phone: "456"), Guid.Parse("00000000-0000-0000-0000-000000000002"));
         var third = CreateCustomer(new CustomerDetails(CompanyName: "Zenith"));
         await SeedAsync(third, second, first);
 

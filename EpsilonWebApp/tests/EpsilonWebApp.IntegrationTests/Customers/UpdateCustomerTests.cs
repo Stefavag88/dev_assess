@@ -15,32 +15,63 @@ public sealed class UpdateCustomerTests : CustomerApiTest
         await SeedAsync(customer, other);
 
         using var response = await Client.PutAsJsonAsync($"/api/customers/{customer.Id}",
-            new { id = other.Id, companyName = "  New name  ", city = "Athens" }, CancellationToken);
+            new { id = other.Id, companyName = "  New name  ", contactName = "Alex", phone = "New phone", city = "Athens" },
+            CancellationToken);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         var updated = await Client.GetFromJsonAsync<JsonElement>($"/api/customers/{customer.Id}", CancellationToken);
         Assert.Equal(customer.Id, updated.GetProperty("id").GetGuid());
         Assert.Equal("New name", updated.GetProperty("companyName").GetString());
         Assert.Equal("Athens", updated.GetProperty("city").GetString());
-        Assert.Equal(JsonValueKind.Null, updated.GetProperty("phone").ValueKind);
+        Assert.Equal("New phone", updated.GetProperty("phone").GetString());
 
         var untouched = await Client.GetFromJsonAsync<JsonElement>($"/api/customers/{other.Id}", CancellationToken);
         Assert.Equal(other.CompanyName, untouched.GetProperty("companyName").GetString());
     }
 
     [Fact]
-    public async Task Update_can_clear_company_name_by_omitting_it()
+    public async Task Update_can_clear_optional_fields_by_omitting_them()
     {
-        var customer = CreateCustomer(new CustomerDetails(CompanyName: "Original"));
+        var customer = CreateCustomer(new CustomerDetails(CompanyName: "Original", Address: "Old address"));
         await SeedAsync(customer);
         var url = $"/api/customers/{customer.Id}";
 
-        using var response = await Client.PutAsJsonAsync(url, new { city = "  Athens  " }, CancellationToken);
+        using var response = await Client.PutAsJsonAsync(url,
+            new { companyName = "Original", contactName = "Alex", phone = "123", city = "  Athens  " }, CancellationToken);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         var updated = await Client.GetFromJsonAsync<JsonElement>(url, CancellationToken);
-        Assert.Equal(JsonValueKind.Null, updated.GetProperty("companyName").ValueKind);
+        Assert.Equal(JsonValueKind.Null, updated.GetProperty("address").ValueKind);
         Assert.Equal("Athens", updated.GetProperty("city").GetString());
+    }
+
+    [Fact]
+    public async Task Update_rejects_a_missing_required_phone()
+    {
+        var customer = CreateCustomer(new CustomerDetails(CompanyName: "Original"));
+        await SeedAsync(customer);
+
+        using var response = await Client.PutAsJsonAsync($"/api/customers/{customer.Id}",
+            new { companyName = "Updated", contactName = "Alex" }, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Update_rejects_another_customers_details_and_allows_saving_its_own()
+    {
+        var first = CreateCustomer(new CustomerDetails(CompanyName: "First"));
+        var second = CreateCustomer(new CustomerDetails(CompanyName: "Second"));
+        await SeedAsync(first, second);
+        var url = $"/api/customers/{second.Id}";
+
+        using var conflict = await Client.PutAsJsonAsync(url,
+            new { companyName = "First", contactName = "Alex", phone = "123" }, CancellationToken);
+        Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
+
+        using var unchanged = await Client.PutAsJsonAsync(url,
+            new { companyName = "Second", contactName = "Alex", phone = "123" }, CancellationToken);
+        Assert.Equal(HttpStatusCode.NoContent, unchanged.StatusCode);
     }
 
     [Fact]
@@ -51,7 +82,7 @@ public sealed class UpdateCustomerTests : CustomerApiTest
         var url = $"/api/customers/{customer.Id}";
 
         using var response = await Client.PutAsJsonAsync(url,
-            new { companyName = new string('A', 101) }, CancellationToken);
+            new { companyName = new string('A', 101), contactName = "Alex", phone = "123" }, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -68,7 +99,7 @@ public sealed class UpdateCustomerTests : CustomerApiTest
     public async Task Update_with_an_unknown_id_returns_not_found()
     {
         using var response = await Client.PutAsJsonAsync($"/api/customers/{Guid.NewGuid()}",
-            new { companyName = "Acme" }, CancellationToken);
+            new { companyName = "Acme", contactName = "Alex", phone = "123" }, CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);

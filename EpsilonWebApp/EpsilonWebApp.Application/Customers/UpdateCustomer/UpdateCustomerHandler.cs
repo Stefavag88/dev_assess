@@ -11,7 +11,10 @@ public sealed class UpdateCustomerHandler(IAppDbContext db)
         if (customer is null)
             return VoidResult.Failure(CustomerErrors.NotFound);
 
-        customer.UpdateDetails(request.ToDetails());
+        var updated = customer.UpdateDetails(request.ToDetails());
+        if (!updated.IsSuccess)
+            return updated;
+
         await db.SaveChangesAsync(cancellationToken);
 
         return VoidResult.Success();

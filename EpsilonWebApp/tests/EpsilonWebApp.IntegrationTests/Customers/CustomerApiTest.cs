@@ -15,7 +15,11 @@ public abstract class CustomerApiTest : IAsyncLifetime
     protected static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     protected static Customer CreateCustomer(CustomerDetails details, Guid? id = null) =>
-        Customer.Create(id ?? Guid.NewGuid(), details).Value!;
+        Customer.Create(id ?? Guid.NewGuid(), details with
+        {
+            ContactName = details.ContactName ?? "Alex",
+            Phone = details.Phone ?? "123"
+        }).Value!;
 
     public async ValueTask InitializeAsync()
     {

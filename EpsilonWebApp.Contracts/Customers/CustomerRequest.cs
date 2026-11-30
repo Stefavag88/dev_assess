@@ -1,13 +1,14 @@
 using System.ComponentModel.DataAnnotations;
+using EpsilonWebApp.Core.Customers;
 
 namespace EpsilonWebApp.Contracts.Customers;
 
 public sealed record CustomerRequest(
-    [property: StringLength(100)] string? CompanyName,
-    string? ContactName,
+    [property: Required, StringLength(CustomerFieldLimits.CompanyName)] string? CompanyName,
+    [property: Required, StringLength(CustomerFieldLimits.ContactName)] string? ContactName,
     string? Address,
     string? City,
     string? Region,
     string? PostalCode,
     string? Country,
-    string? Phone);
+    [property: Required, StringLength(CustomerFieldLimits.Phone)] string? Phone);

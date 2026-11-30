@@ -88,6 +88,7 @@ public partial class CustomerEditorDialog
                 HttpStatusCode.NotFound => "This customer no longer exists.",
                 _ when response.Error is ValidationApiException { Content: { Errors.Count: > 0 } problem } =>
                     string.Join(" ", problem.Errors.Values.SelectMany(messages => messages)),
+                HttpStatusCode.Conflict => "A customer with this company, contact, and phone already exists.",
                 _ => "Could not save the customer."
             };
         }
