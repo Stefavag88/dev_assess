@@ -1,5 +1,7 @@
+using EpsilonWebApp.Application;
 using EpsilonWebApp.Application.Customers;
 using EpsilonWebApp.Application.Persistence;
+using EpsilonWebApp.Infrastructure.Persistence;
 using EpsilonWebApp.Infrastructure.Queries;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -26,6 +28,7 @@ public static class DependencyInjection
 
         services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());
         services.AddScoped<ICustomerQueries, CustomerQueries>();
+        services.AddSingleton<IGuidIdGenerator, SqlServerGuidIdGenerator>();
         return services;
     }
 }

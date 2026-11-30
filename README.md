@@ -22,6 +22,8 @@ dotnet ef database update --project EpsilonWebApp/EpsilonWebApp.Infrastructure -
 
 The default connection uses `(localdb)\MSSQLLocalDB`, Windows authentication, and the `EpsilonWebApp_Dev` database. The migration creates the database and its empty `Customers` table.
 
+The API assigns customer IDs before creating the domain entity. Infrastructure uses EF Core's sequential GUID generator, which is designed for SQL Server's `uniqueidentifier` sort order and the clustered `Customers.Id` primary key. [EF Core SQL Server value generation](https://learn.microsoft.com/en-us/ef/core/providers/sql-server/value-generation#guids)
+
 ### Configure Clerk
 
 The development settings already point to the assessment’s Clerk instance. To use your own development instance, create a Clerk app with email sign-in enabled, then configure its session token and both projects.

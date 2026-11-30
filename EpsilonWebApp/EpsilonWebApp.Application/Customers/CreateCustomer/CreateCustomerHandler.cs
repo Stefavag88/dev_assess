@@ -4,11 +4,11 @@ using EpsilonWebApp.Domain.Customers;
 
 namespace EpsilonWebApp.Application.Customers.CreateCustomer;
 
-public sealed class CreateCustomerHandler(IAppDbContext db)
+public sealed class CreateCustomerHandler(IAppDbContext db, IGuidIdGenerator customerIdGenerator)
 {
     public async Task<Result<CustomerDto>> HandleAsync(CustomerWriteRequest request, CancellationToken cancellationToken)
     {
-        var result = Customer.Create(Guid.NewGuid(), request.ToDetails());
+        var result = Customer.Create(customerIdGenerator.Generate(), request.ToDetails());
         if (!result.IsSuccess)
             return Result<CustomerDto>.Failure(result.Error!);
 

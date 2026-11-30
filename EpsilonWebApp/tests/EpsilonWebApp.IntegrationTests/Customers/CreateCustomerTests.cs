@@ -1,3 +1,4 @@
+using System.Data.SqlTypes;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -35,6 +36,23 @@ public sealed class CreateCustomerTests : CustomerApiTest
 
         var saved = await Client.GetFromJsonAsync<JsonElement>(location, CancellationToken);
         Assert.True(JsonElement.DeepEquals(created, saved));
+    }
+
+    [Fact]
+    public async Task Create_generates_ids_in_sql_server_sort_order()
+    {
+        var previousId = new SqlGuid(Guid.Empty);
+        for (var index = 0; index < 12; index++)
+        {
+            using var response = await Client.PostAsJsonAsync("/api/customers",
+                new { companyName = $"Customer {index}" }, CancellationToken);
+
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            var created = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+            var id = new SqlGuid(created.GetProperty("id").GetGuid());
+            Assert.True(id.CompareTo(previousId) > 0, $"Expected {id} to sort after {previousId} in SQL Server.");
+            previousId = id;
+        }
     }
 
     [Fact]

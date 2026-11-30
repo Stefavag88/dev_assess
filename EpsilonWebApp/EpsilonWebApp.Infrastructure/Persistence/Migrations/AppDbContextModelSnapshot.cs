@@ -25,7 +25,6 @@ namespace EpsilonWebApp.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("EpsilonWebApp.Domain.Customers.Customer", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Address")
@@ -35,7 +34,8 @@ namespace EpsilonWebApp.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("CompanyName")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("ContactName")
                         .HasColumnType("nvarchar(max)");
@@ -53,6 +53,8 @@ namespace EpsilonWebApp.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CompanyName", "Id");
 
                     b.ToTable("Customers");
                 });
