@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using EpsilonWebApp.Domain.Customers;
+using EpsilonWebApp.IntegrationTests.Authentication;
 
 namespace EpsilonWebApp.IntegrationTests.Customers;
 
@@ -21,7 +22,12 @@ public sealed class GetCustomerTests : CustomerApiTest
             Phone: "210 000 0000"));
         await SeedAsync(customer);
 
-        var payload = await Client.GetFromJsonAsync<JsonElement>($"/api/customers/{customer.Id}", CancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/customers/{customer.Id}");
+        request.Headers.Add("Origin", TestClerkJwt.AuthorizedParty);
+        using var response = await Client.SendAsync(request, CancellationToken);
+        response.EnsureSuccessStatusCode();
+        Assert.Contains("ETag", response.Headers.GetValues("Access-Control-Expose-Headers"));
+        var payload = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
 
         Assert.Equal(customer.Id, payload.GetProperty("id").GetGuid());
         Assert.Equal(customer.CompanyName, payload.GetProperty("companyName").GetString());

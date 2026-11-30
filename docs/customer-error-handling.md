@@ -28,6 +28,7 @@ The Refit customer client returns `ApiResponse<T>` or `IApiResponse`, which give
 | API code | Status | Blazor guidance |
 | --- | --- | --- |
 | `customer.duplicateDetails` | `409` | Open the existing customer or correct the company, contact, or phone. |
+| `customer.staleRevision` | `412` | Copy your edits before reloading the latest record. |
 | `customer.notFound` | `404` | Refresh the customer list to see the latest records. |
 | `customer.invalidSort` | `400` | Choose a sortable column and try again. |
 | `customer.validationFailed` | `400` | Review the invalid fields and correct them before saving. |

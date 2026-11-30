@@ -34,7 +34,8 @@ public sealed class CustomerQueries(AppDbContext db) : ICustomerQueries
         customer.Region,
         customer.PostalCode,
         customer.Country,
-        customer.Phone);
+        customer.Phone,
+        customer.Revision);
 
     public async Task<Result<PagedResult<CustomerDto>>> GetPageAsync(PagedRequest request, CancellationToken cancellationToken)
     {

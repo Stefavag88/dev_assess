@@ -57,13 +57,18 @@ namespace EpsilonWebApp.Infrastructure.Persistence.Migrations
                     b.Property<string>("Region")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<Guid>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CompanyName", "Id");
 
                     b.HasIndex("CompanyName", "ContactName", "Phone")
                         .IsUnique()
-                        .HasDatabaseName("UX_Customers_CompanyName_ContactName_Phone");
+                        .HasDatabaseName("UX_Customers_CompanyName_ContactName_Phone")
+                        .HasAnnotation("EpsilonWebApp:ConflictId", "CustomerDetails");
 
                     b.ToTable("Customers", (string)null);
                 });

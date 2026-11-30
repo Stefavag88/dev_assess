@@ -9,4 +9,5 @@ public sealed record CustomerDto(
     string? Region,
     string? PostalCode,
     string? Country,
-    string Phone);
+    string Phone,
+    Guid Revision);

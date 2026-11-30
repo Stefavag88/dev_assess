@@ -5,6 +5,7 @@ using EpsilonWebApp.Application;
 using EpsilonWebApp.Infrastructure;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.HttpLogging;
+using Microsoft.Net.Http.Headers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,6 +29,7 @@ builder.Services.AddOptions<CorsOptions>().Configure<IConfiguration>((options, c
         .WithOrigins(allowedOrigins)
         .AllowAnyHeader()
         .AllowAnyMethod()
+        .WithExposedHeaders(HeaderNames.ETag)
         .AllowCredentials());
 });
 

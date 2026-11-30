@@ -34,26 +34,16 @@ internal sealed class ClerkBrowserInterop(
     public ValueTask<ClerkSessionIdentity?> GetActiveSessionAsync() =>
         _clerkModule!.InvokeAsync<ClerkSessionIdentity?>("getSession");
 
-    public ValueTask<string?> GetSessionTokenAsync(ClerkSessionIdentity clerkSession) =>
-        _clerkModule!.InvokeAsync<string?>("getToken", clerkSession.SessionId);
-
-    public async ValueTask<string?> GetActiveSessionTokenAsync(CancellationToken cancellationToken)
-    {
-        if (_clerkModule is not { } clerkModule)
-            return null;
-
-        var clerkSession = await clerkModule.InvokeAsync<ClerkSessionIdentity?>("getSession", cancellationToken);
-        return clerkSession is null
-            ? null
-            : await clerkModule.InvokeAsync<string?>("getToken", cancellationToken, clerkSession.SessionId);
-    }
+    public ValueTask<string?> GetSessionTokenAsync(string expectedSessionId, CancellationToken cancellationToken = default) =>
+        _clerkModule!.InvokeAsync<string?>("getToken", cancellationToken, expectedSessionId);
 
     public ValueTask SignOutOfClerkAsync() => _clerkModule!.InvokeVoidAsync("signOut");
 
     public ValueTask MountSignInWidgetAsync(ElementReference container) =>
         _clerkModule!.InvokeVoidAsync("mountSignIn", container, navigationManager.BaseUri);
 
-    public ValueTask UnmountSignInWidgetAsync() => _clerkModule!.InvokeVoidAsync("unmountSignIn");
+    public ValueTask UnmountSignInWidgetAsync(ElementReference container) =>
+        _clerkModule!.InvokeVoidAsync("unmountSignIn", container);
 
     public async ValueTask DisposeAsync()
     {

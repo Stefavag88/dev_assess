@@ -55,7 +55,11 @@
             <LoadingSpinner />
         }
         <MudButton OnClick="Dialog.Cancel" Disabled="_isSaving">Cancel</MudButton>
+        @if (_hasStaleVersion)
+        {
+            <MudButton OnClick="ReloadLatestAsync" Disabled="@(_isLoading || _isSaving)">Reload latest record</MudButton>
+        }
         <MudButton ButtonType="ButtonType.Submit" form="customer-editor" Variant="Variant.Filled"
-                   Color="Color.Primary" Disabled="@(!_canSave || _isSaving)">Save</MudButton>
+                   Color="Color.Primary" Disabled="@(!_canSave || _isLoading || _isSaving || _hasStaleVersion)">Save</MudButton>
     </DialogActions>
 </MudDialog>

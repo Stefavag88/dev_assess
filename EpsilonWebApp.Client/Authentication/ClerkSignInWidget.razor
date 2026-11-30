@@ -5,22 +5,70 @@
 {
     <LoadingSpinner />
 }
+else if (_mountFailed)
+{
+    <div>
+        <MudAlert Severity="Severity.Warning" Class="mb-4" role="alert">Sign-in could not load. Try again.</MudAlert>
+        <MudButton Color="Color.Primary" OnClick="TryMountAsync">Try again</MudButton>
+    </div>
+}
 
-<div @ref="_signInContainer" hidden="@_isMounting"></div>
+<div @ref="_signInContainer" hidden="@(_isMounting || _mountFailed)"></div>
 
 @code {
     private ElementReference _signInContainer;
     private bool _isMounting = true;
+    private bool _mountFailed;
+    private bool _mountAttempted;
+    private bool _disposed;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender)
             return;
 
-        await ClerkInterop.MountSignInWidgetAsync(_signInContainer);
-        _isMounting = false;
-        StateHasChanged();
+        await TryMountAsync();
+        if (!_disposed)
+            StateHasChanged();
     }
 
-    public async ValueTask DisposeAsync() => await ClerkInterop.UnmountSignInWidgetAsync();
+    private async Task TryMountAsync()
+    {
+        _isMounting = true;
+        _mountFailed = false;
+        _mountAttempted = true;
+        try
+        {
+            await ClerkInterop.MountSignInWidgetAsync(_signInContainer);
+            if (_disposed)
+                await UnmountAsync();
+        }
+        catch (Exception exception) when (exception is JSException or OperationCanceledException)
+        {
+            _mountFailed = true;
+        }
+        finally
+        {
+            _isMounting = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        if (_mountAttempted)
+            await UnmountAsync();
+    }
+
+    private async ValueTask UnmountAsync()
+    {
+        try
+        {
+            await ClerkInterop.UnmountSignInWidgetAsync(_signInContainer);
+        }
+        catch (Exception exception) when (exception is JSException or OperationCanceledException)
+        {
+            // The component is already leaving the page.
+        }
+    }
 }

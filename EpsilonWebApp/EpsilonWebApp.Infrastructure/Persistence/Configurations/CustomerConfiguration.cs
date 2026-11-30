@@ -15,6 +15,7 @@ public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
 
         builder.HasKey(customer => customer.Id);
         builder.Property(customer => customer.Id).ValueGeneratedNever();
+        builder.Property(customer => customer.Revision).IsConcurrencyToken();
         builder.Property(customer => customer.CompanyName).IsRequired().HasMaxLength(CustomerFieldLimits.CompanyName);
         builder.Property(customer => customer.ContactName).IsRequired().HasMaxLength(CustomerFieldLimits.ContactName);
         builder.Property(customer => customer.Phone).IsRequired().HasMaxLength(CustomerFieldLimits.Phone);

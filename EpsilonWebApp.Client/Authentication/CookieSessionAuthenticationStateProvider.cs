@@ -9,19 +9,23 @@ using System.Text.Json;
 namespace EpsilonWebApp.Client.Authentication;
 
 internal sealed class CookieSessionAuthenticationStateProvider(
-    ClerkBrowserInterop clerkInterop, BrowserSessionApiClient browserSessionApi)
-    : AuthenticationStateProvider, IDisposable
+    ClerkBrowserInterop clerkInterop,
+    BrowserSessionApiClient browserSessionApi,
+    TimeProvider timeProvider) : AuthenticationStateProvider, IDisposable
 {
     private readonly SemaphoreSlim _sessionOperationLock = new(1);
     private AuthenticationState _authenticationState = new(new ClaimsPrincipal(new ClaimsIdentity()));
     private DotNetObjectReference<CookieSessionAuthenticationStateProvider>? _clerkSessionListener;
     private BrowserSessionResponse? _browserSession;
+    private CancellationTokenSource? _expiryTimer;
     private bool _isClerkInitialized;
     private bool _hasActiveClerkSession;
     private bool _isSignOutPending;
+    private bool _disposed;
 
     public event Action? AuthenticationStatusChanged;
     public bool HasBrowserSession => _browserSession is not null;
+    public CustomerSession? CurrentCustomerSession { get; private set; }
     public bool IsAuthenticationInProgress { get; private set; }
     public string? AuthenticationErrorMessage { get; private set; }
     public bool CanShowClerkSignIn => _isClerkInitialized && !_hasActiveClerkSession
@@ -46,29 +50,65 @@ internal sealed class CookieSessionAuthenticationStateProvider(
     public Task RetryAuthenticationAsync() =>
         _isSignOutPending ? SignOutAsync() : RestoreBrowserSessionAsync();
 
-    public Task SignOutAsync() => RunSessionOperationAsync(async () =>
+    public async ValueTask<string?> GetCustomerTokenAsync(CustomerSession session, CancellationToken cancellationToken)
+    {
+        if (CurrentCustomerSession != session)
+            return null;
+
+        if (_browserSession?.ExpiresAtUtc <= timeProvider.GetUtcNow())
+            await RefreshExpiredSessionAsync(session);
+
+        cancellationToken.ThrowIfCancellationRequested();
+        if (CurrentCustomerSession != session)
+            return null;
+
+        var clerkToken = await clerkInterop.GetSessionTokenAsync(session.SessionId, cancellationToken);
+        if (clerkToken is null && CurrentCustomerSession == session)
+            await OnClerkSessionChanged();
+
+        return CurrentCustomerSession == session && _browserSession?.ExpiresAtUtc > timeProvider.GetUtcNow()
+            ? clerkToken
+            : null;
+    }
+
+    public Task SignOutAsync()
     {
         _isSignOutPending = true;
         SetBrowserSession(null);
 
-        try
+        return RunSessionOperationAsync(async () =>
         {
-            var browserSession = await browserSessionApi.GetBrowserSessionAsync();
+            try
+            {
+                var browserSession = await browserSessionApi.GetBrowserSessionAsync();
 
-            if (browserSession is not null)
-                await browserSessionApi.SignOutBrowserSessionAsync(browserSession.CsrfToken);
-        }
-        finally
-        {
-            if (await GetOrInitializeClerkSessionAsync() is not null)
-                await clerkInterop.SignOutOfClerkAsync();
-        }
+                if (browserSession is not null)
+                    await browserSessionApi.SignOutBrowserSessionAsync(browserSession.CsrfToken);
+            }
+            finally
+            {
+                if (await GetOrInitializeClerkSessionAsync() is not null)
+                    await clerkInterop.SignOutOfClerkAsync();
+            }
 
-        _hasActiveClerkSession = false;
-        _isSignOutPending = false;
-    });
+            _hasActiveClerkSession = false;
+            _isSignOutPending = false;
+        });
+    }
 
-    public void Dispose() => _clerkSessionListener?.Dispose();
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        CancelExpiryTimer();
+        var endedSession = CurrentCustomerSession;
+        CurrentCustomerSession = null;
+        endedSession?.End();
+        _clerkSessionListener?.Dispose();
+        _clerkSessionListener = null;
+    }
 
     private async Task<ClerkSessionIdentity?> GetOrInitializeClerkSessionAsync()
     {
@@ -97,15 +137,18 @@ internal sealed class CookieSessionAuthenticationStateProvider(
             return;
         }
 
-        if (browserSession is not null && clerkSession.MatchesBrowserSession(browserSession)
-            && browserSession.ExpiresAtUtc > DateTimeOffset.UtcNow)
+        var matches = clerkSession.MatchesBrowserSession(browserSession);
+        if (matches && browserSession!.ExpiresAtUtc > timeProvider.GetUtcNow())
         {
             SetBrowserSession(browserSession, clerkSession.PrimaryEmailAddress);
             return;
         }
 
-        SetBrowserSession(null);
-        var clerkToken = await clerkInterop.GetSessionTokenAsync(clerkSession);
+        // A cookie renewal for the same Clerk session keeps existing customer views bound to that session.
+        if (!matches)
+            SetBrowserSession(null);
+
+        var clerkToken = await clerkInterop.GetSessionTokenAsync(clerkSession.SessionId);
 
         if (clerkToken is null)
         {
@@ -118,19 +161,57 @@ internal sealed class CookieSessionAuthenticationStateProvider(
         await browserSessionApi.ExchangeClerkTokenAsync(clerkToken);
         var restoredBrowserSession = await browserSessionApi.GetBrowserSessionAsync();
 
-        if (!clerkSession.MatchesBrowserSession(restoredBrowserSession))
+        if (!clerkSession.MatchesBrowserSession(restoredBrowserSession)
+            || restoredBrowserSession!.ExpiresAtUtc <= timeProvider.GetUtcNow())
             throw new InvalidOperationException("The browser did not restore the exchanged session.");
 
         var activeClerkSession = await clerkInterop.GetActiveSessionAsync();
         if (activeClerkSession is not null && activeClerkSession.MatchesBrowserSession(restoredBrowserSession))
             SetBrowserSession(restoredBrowserSession, activeClerkSession.PrimaryEmailAddress);
+        else
+            SetBrowserSession(null);
+    }
+
+    private Task RefreshExpiredSessionAsync(CustomerSession session) => RunSessionOperationAsync(async () =>
+    {
+        if (CurrentCustomerSession != session || _browserSession is not { } browserSession
+            || browserSession.ExpiresAtUtc > timeProvider.GetUtcNow())
+            return;
+
+        await SynchronizeBrowserSessionAsync(await GetOrInitializeClerkSessionAsync(), browserSession);
+    }, skipWhenSignOutPending: true);
+
+    private async Task RefreshAtExpiryAsync(CustomerSession session, DateTimeOffset expiresAtUtc, CancellationToken cancellationToken)
+    {
+        var delay = expiresAtUtc - timeProvider.GetUtcNow();
+        if (delay > TimeSpan.Zero)
+        {
+            try
+            {
+                await Task.Delay(delay, timeProvider, cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+        }
+
+        if (!cancellationToken.IsCancellationRequested)
+            await RefreshExpiredSessionAsync(session);
+    }
+
+    private void CancelExpiryTimer()
+    {
+        _expiryTimer?.Cancel();
+        _expiryTimer?.Dispose();
+        _expiryTimer = null;
     }
 
     private async Task RunSessionOperationAsync(Func<Task> sessionOperation, bool skipWhenSignOutPending = false)
     {
         await _sessionOperationLock.WaitAsync();
 
-        if (skipWhenSignOutPending && _isSignOutPending)
+        if (_disposed || (skipWhenSignOutPending && _isSignOutPending))
         {
             _sessionOperationLock.Release();
             return;
@@ -148,7 +229,7 @@ internal sealed class CookieSessionAuthenticationStateProvider(
             AuthenticationErrorMessage = "The API rejected the Clerk session. Check the session token audience and the frontend origin.";
         }
         catch (Exception exception) when (exception is ApiExceptionBase or HttpRequestException or JSException
-            or InvalidOperationException or JsonException or TaskCanceledException)
+            or InvalidOperationException or JsonException or OperationCanceledException)
         {
             AuthenticationErrorMessage = _isSignOutPending
                 ? "Sign-out could not finish. Try again."
@@ -156,6 +237,9 @@ internal sealed class CookieSessionAuthenticationStateProvider(
         }
         finally
         {
+            if (_browserSession?.ExpiresAtUtc <= timeProvider.GetUtcNow())
+                SetBrowserSession(null);
+
             IsAuthenticationInProgress = false;
             _sessionOperationLock.Release();
             AuthenticationStatusChanged?.Invoke();
@@ -164,13 +248,30 @@ internal sealed class CookieSessionAuthenticationStateProvider(
 
     private void SetBrowserSession(BrowserSessionResponse? browserSession, string? emailAddress = null)
     {
+        if (_disposed || (_isSignOutPending && browserSession is not null))
+            return;
+
         if (browserSession is null || string.IsNullOrWhiteSpace(emailAddress))
             emailAddress = null;
 
         if (_browserSession == browserSession && _authenticationState.User.FindFirst(ClaimTypes.Email)?.Value == emailAddress)
             return;
 
+        if (_browserSession?.SessionId != browserSession?.SessionId || _browserSession?.UserId != browserSession?.UserId)
+        {
+            var endedSession = CurrentCustomerSession;
+            CurrentCustomerSession = browserSession is null ? null : new CustomerSession(browserSession.SessionId);
+            endedSession?.End();
+        }
+
         _browserSession = browserSession;
+        CancelExpiryTimer();
+        if (browserSession is not null && CurrentCustomerSession is { } session)
+        {
+            _expiryTimer = new CancellationTokenSource();
+            _ = RefreshAtExpiryAsync(session, browserSession.ExpiresAtUtc, _expiryTimer.Token);
+        }
+
         var identity = browserSession is null
             ? new ClaimsIdentity()
             : new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, browserSession.UserId)], "BrowserSession");

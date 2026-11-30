@@ -4,5 +4,6 @@ public enum ResultErrorCode
 {
     ValidationError = 1,
     NotFound,
-    Conflict
+    Conflict,
+    PreconditionFailed
 }

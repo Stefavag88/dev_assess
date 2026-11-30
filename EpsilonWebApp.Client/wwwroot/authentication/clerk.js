@@ -49,19 +49,24 @@ export function mountSignIn(element, redirectUrl) {
     if (mountedSignInElement === element) return;
 
     unmountSignIn();
-    window.Clerk.mountSignIn(element, {
-        routing: "hash",
-        forceRedirectUrl: redirectUrl,
-        signUpForceRedirectUrl: redirectUrl
-    });
-    mountedSignInElement = element;
+    try {
+        window.Clerk.mountSignIn(element, {
+            routing: "hash",
+            forceRedirectUrl: redirectUrl,
+            signUpForceRedirectUrl: redirectUrl
+        });
+        mountedSignInElement = element;
+    } catch (error) {
+        try { window.Clerk.unmountSignIn(element); } catch { }
+        throw error;
+    }
 }
 
-export function unmountSignIn() {
-    if (!mountedSignInElement) return;
+export function unmountSignIn(element = mountedSignInElement) {
+    if (!element || mountedSignInElement !== element) return;
 
-    window.Clerk.unmountSignIn(mountedSignInElement);
     mountedSignInElement = undefined;
+    window.Clerk.unmountSignIn(element);
 }
 
 export function dispose() {

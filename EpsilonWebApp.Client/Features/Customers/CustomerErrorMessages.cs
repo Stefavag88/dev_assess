@@ -40,7 +40,8 @@ internal static class CustomerErrorMessages
 
             return code switch
             {
-                CustomerErrors.NotFoundCode or CustomerErrors.DuplicateDetailsCode or CustomerErrors.InvalidSortCode => Get(code),
+                CustomerErrors.NotFoundCode or CustomerErrors.DuplicateDetailsCode or CustomerErrors.InvalidSortCode
+                    or CustomerErrors.StaleRevisionCode => Get(code),
                 CustomerErrors.ValidationFailedCode => DescribeValidation(problem) ?? Get(CustomerErrors.ValidationFailedCode),
                 _ => DescribeValidation(problem)
             };

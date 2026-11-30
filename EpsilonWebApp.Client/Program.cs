@@ -13,10 +13,11 @@ builder.Services.AddMudServices();
 builder.Services.AddAuthorizationCore();
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddApiClients(new Uri(builder.Configuration["Api:BaseUrl"] ?? builder.HostEnvironment.BaseAddress));
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ClerkBrowserInterop>();
-builder.Services.AddScoped<BrowserSessionApiClient>();
-builder.Services.AddScoped<CookieSessionAuthenticationStateProvider>();
-builder.Services.AddScoped<AuthenticationStateProvider>(services =>
+builder.Services.AddSingleton<BrowserSessionApiClient>();
+builder.Services.AddSingleton<CookieSessionAuthenticationStateProvider>();
+builder.Services.AddSingleton<AuthenticationStateProvider>(services =>
     services.GetRequiredService<CookieSessionAuthenticationStateProvider>());
 
 await builder.Build().RunAsync();

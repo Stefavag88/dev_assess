@@ -1,4 +1,5 @@
 using EpsilonWebApp.Client.ApiClients;
+using EpsilonWebApp.Client.Authentication;
 using EpsilonWebApp.Client.Components;
 using EpsilonWebApp.Contracts.Customers;
 using Microsoft.AspNetCore.Components;
@@ -12,27 +13,48 @@ public partial class CustomersPage : IDisposable
     [Inject] private ICustomerApi CustomerApi { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [Inject] private CookieSessionAuthenticationStateProvider Authentication { get; set; } = default!;
 
+    private CustomerSession? _session;
     private MudDataGrid<CustomerResponse>? _grid;
     private string? _loadError;
     private bool _isDeleting;
+
+    protected override void OnInitialized() => _session = Authentication.CurrentCustomerSession;
 
     public void Dispose() => _grid = null;
 
     private async Task<GridData<CustomerResponse>> LoadCustomersAsync(
         GridState<CustomerResponse> state, CancellationToken cancellationToken)
     {
-        using var response = await CustomerApi.ListCustomersAsync(state.ToPagedRequest(), cancellationToken);
+        // A sort from a later page schedules both a page-change load and a sort load.
+        // Let the grid cancel the superseded load before either sends a request.
+        await Task.Yield();
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (!response.IsSuccessful || response.Content is not { } page)
+        if (_session is not { } session || session.Ended.IsCancellationRequested)
+            return new GridData<CustomerResponse> { Items = [], TotalItems = 0 };
+
+        try
         {
-            _loadError = CustomerErrorMessages.Describe(response, "LoadListFailed");
+            using var response = await CustomerApi.ListCustomersAsync(state.ToPagedRequest(), session, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (session.Ended.IsCancellationRequested)
+                return new GridData<CustomerResponse> { Items = [], TotalItems = 0 };
+
+            if (!response.IsSuccessful || response.Content is not { } page)
+            {
+                _loadError = CustomerErrorMessages.Describe(response, "LoadListFailed");
+                return new GridData<CustomerResponse> { Items = [], TotalItems = 0 };
+            }
+
+            _loadError = null;
+            return new GridData<CustomerResponse> { Items = page.Items, TotalItems = page.TotalCount };
+        }
+        catch (OperationCanceledException) when (session.Ended.IsCancellationRequested)
+        {
             return new GridData<CustomerResponse> { Items = [], TotalItems = 0 };
         }
-
-        _loadError = null;
-        return new GridData<CustomerResponse> { Items = page.Items, TotalItems = page.TotalCount };
     }
 
     private void ResetPageOnSort() => _grid?.NavigateTo(Page.First);
@@ -41,7 +63,14 @@ public partial class CustomersPage : IDisposable
 
     private async Task OpenEditorAsync(Guid? customerId)
     {
-        var parameters = new DialogParameters<CustomerEditorDialog> { { dialog => dialog.CustomerId, customerId } };
+        if (_session is not { } session || session.Ended.IsCancellationRequested)
+            return;
+
+        var parameters = new DialogParameters<CustomerEditorDialog>
+        {
+            { dialog => dialog.CustomerId, customerId },
+            { dialog => dialog.Session, session }
+        };
         var options = new DialogOptions
         {
             FullWidth = true,
@@ -52,8 +81,9 @@ public partial class CustomersPage : IDisposable
 
         var dialogTitle = customerId is null ? "New customer" : "Update customer";
         var dialog = await DialogService.ShowAsync<CustomerEditorDialog>(dialogTitle, parameters, options);
+        using var dialogLifetime = CloseDialogOnSessionEnd(dialog, session);
 
-        if (await dialog.Result is { Canceled: false })
+        if (await dialog.Result is { Canceled: false } && !session.Ended.IsCancellationRequested)
         {
             Snackbar.Add(customerId is null ? "Customer created." : "Customer updated.", Severity.Success);
             await ReloadCustomersAsync();
@@ -62,7 +92,7 @@ public partial class CustomersPage : IDisposable
 
     private async Task DeleteCustomerAsync(CustomerResponse customer)
     {
-        if (_isDeleting)
+        if (_isDeleting || _session is not { } session || session.Ended.IsCancellationRequested)
             return;
 
         _isDeleting = true;
@@ -73,13 +103,24 @@ public partial class CustomersPage : IDisposable
             var message = string.IsNullOrWhiteSpace(name)
                 ? "Delete this customer?"
                 : $"Delete {name}?";
-            var confirmed = await DialogService.ShowMessageBoxAsync(
-                "Delete customer", message, yesText: "Delete", cancelText: "Cancel");
+            var parameters = new DialogParameters<MudMessageBox>
+            {
+                { dialog => dialog.Title, "Delete customer" },
+                { dialog => dialog.Message, message },
+                { dialog => dialog.YesText, "Delete" },
+                { dialog => dialog.CancelText, "Cancel" }
+            };
+            var confirmation = await DialogService.ShowAsync<MudMessageBox>("Delete customer", parameters);
+            using (CloseDialogOnSessionEnd(confirmation, session))
+            {
+                if (await confirmation.Result is not { Canceled: false, Data: true } || session.Ended.IsCancellationRequested)
+                    return;
+            }
 
-            if (confirmed != true)
+            using var response = await CustomerApi.DeleteCustomerAsync(customer.Id, session);
+            if (session.Ended.IsCancellationRequested)
                 return;
 
-            using var response = await CustomerApi.DeleteCustomerAsync(customer.Id);
 
             if (response.IsSuccessful)
                 Snackbar.Add("Customer deleted.", Severity.Success);
@@ -94,11 +135,17 @@ public partial class CustomersPage : IDisposable
 
             await ReloadCustomersAsync();
         }
+        catch (OperationCanceledException) when (session.Ended.IsCancellationRequested)
+        {
+        }
         finally
         {
             _isDeleting = false;
         }
     }
+
+    private CancellationTokenRegistration CloseDialogOnSessionEnd(IDialogReference dialog, CustomerSession session) =>
+        session.Ended.Register(() => _ = InvokeAsync(() => dialog.Close(DialogResult.Cancel())));
 
     private Task ReloadCustomersAsync() => _grid?.ReloadServerData() ?? Task.CompletedTask;
 }

@@ -25,6 +25,8 @@ public static class ResultHttpExtensions
                 Results.Problem(statusCode: StatusCodes.Status404NotFound, title: error.Message, extensions: extensions),
             ResultErrorCode.Conflict =>
                 Results.Problem(statusCode: StatusCodes.Status409Conflict, title: error.Message, extensions: extensions),
+            ResultErrorCode.PreconditionFailed =>
+                Results.Problem(statusCode: StatusCodes.Status412PreconditionFailed, title: error.Message, extensions: extensions),
             _ => Results.Problem(statusCode: StatusCodes.Status500InternalServerError)
         };
     }

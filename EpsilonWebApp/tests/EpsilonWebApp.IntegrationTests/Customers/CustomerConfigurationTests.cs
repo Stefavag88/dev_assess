@@ -45,4 +45,20 @@ public sealed class CustomerConfigurationTests
         Assert.Contains("CREATE INDEX [IX_Customers_CompanyName_Id] ON [Customers] ([CompanyName], [Id])", migrationSql);
         Assert.Contains("CREATE UNIQUE INDEX [UX_Customers_CompanyName_ContactName_Phone] ON [Customers] ([CompanyName], [ContactName], [Phone])", migrationSql);
     }
+
+    [Fact]
+    public void Sql_server_migration_backfills_customer_revisions_before_requiring_them()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlServer().Options;
+        using var db = new AppDbContext(options);
+
+        var revision = db.Model.FindEntityType(typeof(Customer))!.FindProperty(nameof(Customer.Revision))!;
+        Assert.True(revision.IsConcurrencyToken);
+
+        var migrationSql = db.GetService<IMigrator>().GenerateScript(options: MigrationsSqlGenerationOptions.Idempotent);
+        var add = migrationSql.IndexOf("ALTER TABLE [Customers] ADD [Revision] uniqueidentifier NULL", StringComparison.Ordinal);
+        var backfill = migrationSql.IndexOf("UPDATE [Customers] SET [Revision] = NEWID()", StringComparison.Ordinal);
+        var require = migrationSql.IndexOf("ALTER TABLE [Customers] ALTER COLUMN [Revision] uniqueidentifier NOT NULL", StringComparison.Ordinal);
+        Assert.True(add >= 0 && add < backfill && backfill < require);
+    }
 }

@@ -13,7 +13,7 @@ public sealed class UpdateCustomerHandlerTests
         var handler = new UpdateCustomerHandler(db);
         var request = new CustomerWriteRequest("Acme", null, null, null, null, null, null, null);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), request, TestContext.Current.CancellationToken);
+        var result = await handler.HandleAsync(Guid.NewGuid(), Guid.NewGuid(), request, TestContext.Current.CancellationToken);
 
         Assert.False(result.IsSuccess);
         Assert.Equal(CustomerErrors.NotFound, result.Error);

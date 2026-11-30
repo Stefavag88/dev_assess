@@ -14,6 +14,7 @@ public sealed class Customer
     public string? PostalCode { get; private set; }
     public string? Country { get; private set; }
     public string Phone { get; private set; } = null!;
+    public Guid Revision { get; private set; }
 
     private Customer() { } // EF Core
 
@@ -51,6 +52,7 @@ public sealed class Customer
         PostalCode = NormalizeOptionalText(details.PostalCode);
         Country = NormalizeOptionalText(details.Country);
         Phone = details.Phone!.Trim();
+        Revision = Guid.NewGuid();
         return VoidResult.Success();
     }
 

@@ -1,8 +1,10 @@
 using EpsilonWebApp.Client.ApiClients;
+using EpsilonWebApp.Client.Authentication;
 using EpsilonWebApp.Contracts.Customers;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Refit;
+using System.Net;
 
 namespace EpsilonWebApp.Client.Features.Customers;
 
@@ -11,26 +13,44 @@ public partial class CustomerEditorDialog
     [Inject] private ICustomerApi CustomerApi { get; set; } = default!;
     [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
     [Parameter] public Guid? CustomerId { get; set; }
+    [Parameter, EditorRequired] public CustomerSession Session { get; set; } = default!;
 
     private readonly CustomerForm _form = new();
     private bool _canSave;
     private bool _isLoading;
     private bool _isSaving;
+    private bool _hasStaleVersion;
+    private string? _versionTag;
     private string? _saveError;
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync()
     {
         if (CustomerId is not { } customerId)
         {
             _canSave = true;
-            return;
+            return Task.CompletedTask;
         }
 
+        return LoadCustomerAsync(customerId);
+    }
+
+    private Task ReloadLatestAsync() =>
+        CustomerId is { } customerId ? LoadCustomerAsync(customerId) : Task.CompletedTask;
+
+    private async Task LoadCustomerAsync(Guid customerId)
+    {
+        if (Session.Ended.IsCancellationRequested)
+            return;
+
         _isLoading = true;
+        _saveError = null;
         try
         {
-            using var response = await CustomerApi.GetCustomerAsync(customerId);
-            if (response.IsSuccessful && response.Content is { } customer)
+            using var response = await CustomerApi.GetCustomerAsync(customerId, Session);
+            if (Session.Ended.IsCancellationRequested)
+                return;
+
+            if (response.IsSuccessful && response.Content is { } customer && response.Headers?.ETag is { IsWeak: false } etag)
             {
                 _form.CompanyName = customer.CompanyName;
                 _form.ContactName = customer.ContactName;
@@ -40,11 +60,16 @@ public partial class CustomerEditorDialog
                 _form.PostalCode = customer.PostalCode;
                 _form.Country = customer.Country;
                 _form.Phone = customer.Phone;
+                _versionTag = etag.ToString();
+                _hasStaleVersion = false;
                 _canSave = true;
                 return;
             }
 
             _saveError = CustomerErrorMessages.Describe(response, "LoadCustomerFailed");
+        }
+        catch (OperationCanceledException) when (Session.Ended.IsCancellationRequested)
+        {
         }
         finally
         {
@@ -54,7 +79,7 @@ public partial class CustomerEditorDialog
 
     private async Task SaveAsync()
     {
-        if (!_canSave || _isSaving)
+        if (!_canSave || _isLoading || _isSaving || _hasStaleVersion || Session.Ended.IsCancellationRequested)
             return;
 
         _isSaving = true;
@@ -67,8 +92,11 @@ public partial class CustomerEditorDialog
                 _form.Region, _form.PostalCode, _form.Country, _form.Phone);
 
             using IApiResponse response = CustomerId is { } customerId
-                ? await CustomerApi.UpdateCustomerAsync(customerId, request)
-                : await CustomerApi.CreateCustomerAsync(request);
+                ? await CustomerApi.UpdateCustomerAsync(customerId, request, _versionTag!, Session)
+                : await CustomerApi.CreateCustomerAsync(request, Session);
+
+            if (Session.Ended.IsCancellationRequested)
+                return;
 
             if (response.IsSuccessful)
             {
@@ -77,6 +105,10 @@ public partial class CustomerEditorDialog
             }
 
             _saveError = CustomerErrorMessages.Describe(response, "SaveFailed");
+            _hasStaleVersion = response.StatusCode == HttpStatusCode.PreconditionFailed;
+        }
+        catch (OperationCanceledException) when (Session.Ended.IsCancellationRequested)
+        {
         }
         finally
         {

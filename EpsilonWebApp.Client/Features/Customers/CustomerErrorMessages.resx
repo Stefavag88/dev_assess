@@ -16,6 +16,9 @@
   <data name="customer.validationFailed" xml:space="preserve">
     <value>The request contains missing or invalid values. Review the customer details and try again.</value>
   </data>
+  <data name="customer.staleRevision" xml:space="preserve">
+    <value>This customer changed after you opened it. Your edits are still in the form. Copy them before reloading the latest record.</value>
+  </data>
   <data name="CompanyNameValidation" xml:space="preserve">
     <value>Enter a company name of up to {0} characters.</value>
   </data>

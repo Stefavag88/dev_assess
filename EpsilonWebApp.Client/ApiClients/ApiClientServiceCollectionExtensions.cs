@@ -16,6 +16,6 @@ internal static class ApiClientServiceCollectionExtensions
         services.AddRefitGeneratedClient<ICustomerApi>(ApiClientJsonContext.Default)
             .ConfigureHttpClient(client => client.BaseAddress = apiBaseAddress)
             .AddHttpMessageHandler(serviceProvider => new ClerkBearerTokenHandler(
-                apiBaseAddress, serviceProvider.GetRequiredService<ClerkBrowserInterop>()));
+                apiBaseAddress, serviceProvider.GetRequiredService<CookieSessionAuthenticationStateProvider>()));
     }
 }

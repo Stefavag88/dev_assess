@@ -33,6 +33,7 @@ public sealed class CreateCustomerHandler(IAppDbContext db, IGuidIdGenerator cus
             customer.Region,
             customer.PostalCode,
             customer.Country,
-            customer.Phone));
+            customer.Phone,
+            customer.Revision));
     }
 }

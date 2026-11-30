@@ -8,6 +8,7 @@ using EpsilonWebApp.Contracts.Common;
 using EpsilonWebApp.Contracts.Customers;
 using EpsilonWebApp.Core.Customers;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
 
 namespace EpsilonWebApp.Api.Endpoints;
 
@@ -39,10 +40,15 @@ public static class CustomerEndpoints
         .ProducesValidationProblem();
 
 
-        group.MapGet("/{id:guid}", async (Guid id, ICustomerQueries queries, CancellationToken cancellationToken) =>
+        group.MapGet("/{id:guid}", async (
+            Guid id, HttpResponse response, ICustomerQueries queries, CancellationToken cancellationToken) =>
         {
             var customer = await queries.GetByIdAsync(id, cancellationToken);
-            return customer is null ? CustomerErrors.NotFound.ToProblem() : Results.Ok(ToCustomerResponse(customer));
+            if (customer is null)
+                return CustomerErrors.NotFound.ToProblem();
+
+            response.Headers.ETag = $"\"{customer.Revision:D}\"";
+            return Results.Ok(ToCustomerResponse(customer));
         })
         .WithName("GetCustomer")
         .Produces<CustomerResponse>()
@@ -67,17 +73,28 @@ public static class CustomerEndpoints
         group.MapPut("/{id:guid}", async (
             Guid id,
             CustomerRequest request,
+            HttpRequest httpRequest,
             UpdateCustomerHandler handler,
             CancellationToken cancellationToken) =>
         {
-            var result = await handler.HandleAsync(id, ToWriteRequest(request), cancellationToken);
+            if (!httpRequest.Headers.TryGetValue(HeaderNames.IfMatch, out var ifMatch))
+                return Results.Problem(statusCode: StatusCodes.Status428PreconditionRequired,
+                    title: "The If-Match header is required.");
+
+            if (ifMatch.Count != 1 || !TryParseRevision(ifMatch[0], out var revision))
+                return Results.Problem(statusCode: StatusCodes.Status400BadRequest,
+                    title: "Specify one strong customer ETag in the If-Match header.");
+
+            var result = await handler.HandleAsync(id, revision, ToWriteRequest(request), cancellationToken);
             return result.ToHttpResult(Results.NoContent);
         })
         .WithName("UpdateCustomer")
         .Produces(StatusCodes.Status204NoContent)
         .ProducesValidationProblem()
         .ProducesProblem(StatusCodes.Status404NotFound)
-        .ProducesProblem(StatusCodes.Status409Conflict);
+        .ProducesProblem(StatusCodes.Status409Conflict)
+        .ProducesProblem(StatusCodes.Status412PreconditionFailed)
+        .ProducesProblem(StatusCodes.Status428PreconditionRequired);
 
 
         group.MapDelete("/{id:guid}", async (Guid id, DeleteCustomerHandler handler, CancellationToken cancellationToken) =>
@@ -88,6 +105,14 @@ public static class CustomerEndpoints
         .WithName("DeleteCustomer")
         .Produces(StatusCodes.Status204NoContent)
         .ProducesProblem(StatusCodes.Status404NotFound);
+    }
+
+    private static bool TryParseRevision(string? value, out Guid revision)
+    {
+        revision = default;
+        var tag = value.AsSpan().Trim();
+        return tag.Length == 38 && tag[0] == '"' && tag[^1] == '"'
+            && Guid.TryParseExact(tag[1..^1], "D", out revision);
     }
 
     private static CustomerWriteRequest ToWriteRequest(CustomerRequest request) =>
