@@ -1,5 +1,6 @@
 using EpsilonWebApp.Api.Authentication;
 using EpsilonWebApp.Api.Extensions;
+using EpsilonWebApp.Api.Filters;
 using EpsilonWebApp.Application.Customers;
 using EpsilonWebApp.Application.Customers.CreateCustomer;
 using EpsilonWebApp.Application.Customers.DeleteCustomer;
@@ -7,8 +8,8 @@ using EpsilonWebApp.Application.Customers.UpdateCustomer;
 using EpsilonWebApp.Contracts.Common;
 using EpsilonWebApp.Contracts.Customers;
 using EpsilonWebApp.Core.Customers;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Net.Http.Headers;
 
 namespace EpsilonWebApp.Api.Endpoints;
 
@@ -16,7 +17,8 @@ public static class CustomerEndpoints
 {
     public static void MapCustomerEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/customers")
+        var group = endpoints
+            .MapGroup("/api/customers")
             .WithTags("Customers")
             .RequireAuthorization(AuthSchemes.ClerkBearer);
 
@@ -73,22 +75,16 @@ public static class CustomerEndpoints
         group.MapPut("/{id:guid}", async (
             Guid id,
             CustomerRequest request,
-            HttpRequest httpRequest,
+            HttpContext httpContext,
             UpdateCustomerHandler handler,
             CancellationToken cancellationToken) =>
         {
-            if (!httpRequest.Headers.TryGetValue(HeaderNames.IfMatch, out var ifMatch))
-                return Results.Problem(statusCode: StatusCodes.Status428PreconditionRequired,
-                    title: "The If-Match header is required.");
-
-            if (ifMatch.Count != 1 || !TryParseRevision(ifMatch[0], out var revision))
-                return Results.Problem(statusCode: StatusCodes.Status400BadRequest,
-                    title: "Specify one strong customer ETag in the If-Match header.");
-
+            var revision = httpContext.Features.GetRequiredFeature<CustomerIfMatchFeature>().Revision;
             var result = await handler.HandleAsync(id, revision, ToWriteRequest(request), cancellationToken);
             return result.ToHttpResult(Results.NoContent);
         })
         .WithName("UpdateCustomer")
+        .AddEndpointFilter<RequireCustomerIfMatchFilter>()
         .Produces(StatusCodes.Status204NoContent)
         .ProducesValidationProblem()
         .ProducesProblem(StatusCodes.Status404NotFound)
@@ -105,14 +101,6 @@ public static class CustomerEndpoints
         .WithName("DeleteCustomer")
         .Produces(StatusCodes.Status204NoContent)
         .ProducesProblem(StatusCodes.Status404NotFound);
-    }
-
-    private static bool TryParseRevision(string? value, out Guid revision)
-    {
-        revision = default;
-        var tag = value.AsSpan().Trim();
-        return tag.Length == 38 && tag[0] == '"' && tag[^1] == '"'
-            && Guid.TryParseExact(tag[1..^1], "D", out revision);
     }
 
     private static CustomerWriteRequest ToWriteRequest(CustomerRequest request) =>

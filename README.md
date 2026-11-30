@@ -57,7 +57,7 @@ The integration tests use SQLite and test authentication configuration, so they 
 
 ## Architecture
 
-[Customer error handling](docs/customer-error-handling.md) covers the EF Core constraint interceptor, API problem responses, and localized messages in Blazor.
+[Customer error handling](docs/customer-error-handling.md) covers conditional updates with `ETag` and `If-Match`, the EF Core constraint interceptor, API Problem Details, and localized messages in Blazor.
 
 ## Original assignment
 

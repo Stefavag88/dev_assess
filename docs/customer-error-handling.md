@@ -1,6 +1,6 @@
 # Customer error handling
 
-The customer workflow uses stable error codes across the API and Blazor. The server defines the error and its HTTP status, and Blazor uses the code to choose a message for the current UI culture.
+The customer workflow uses stable error codes for application failures. The API maps those errors to HTTP responses, and Blazor uses the codes to choose messages for the current UI culture.
 
 ```mermaid
 flowchart LR
@@ -18,6 +18,13 @@ flowchart LR
 3. The create and update handlers recognize `CustomerDetails` and return `CustomerErrors.DuplicateDetails`. The API’s Result mapping converts that to `409 Conflict` with the code `customer.duplicateDetails` in the Problem Details body. [Create handler](../EpsilonWebApp/EpsilonWebApp.Application/Customers/CreateCustomer/CreateCustomerHandler.cs) · [Update handler](../EpsilonWebApp/EpsilonWebApp.Application/Customers/UpdateCustomer/UpdateCustomerHandler.cs) · [HTTP result mapping](../EpsilonWebApp/EpsilonWebApp.Api/Extensions/ResultHttpExtensions.cs)
 
 To handle another unique index this way, annotate its EF mapping with the corresponding application conflict ID and handle that ID in the relevant operation. Dependency injection registers the interceptor and provider matcher once. The database enforces the index even when requests arrive concurrently. [Infrastructure registration](../EpsilonWebApp/EpsilonWebApp.Infrastructure/DependencyInjection.cs)
+
+## Conditional customer updates
+
+1. `GET /api/customers/{id}` returns the customer and a strong `ETag` containing its revision as a quoted GUID. The Blazor editor reads the tag from the Refit response and sends it unchanged as `If-Match` on `PUT /api/customers/{id}`. [Customer endpoints](../EpsilonWebApp/EpsilonWebApp.Api/Endpoints/CustomerEndpoints.cs) · [Refit customer client](../EpsilonWebApp.Client/Infrastructure/Api/ICustomerApi.cs)
+2. The update route registers `RequireCustomerIfMatchFilter`. The filter returns `428 Precondition Required` when the header is missing and `400 Bad Request` when it does not contain exactly one strong customer ETag. These Problem Details responses carry a title. On success, the filter stores the parsed revision in the typed `CustomerIfMatchFeature`, which the endpoint reads before calling the update handler. [Endpoint filter](../EpsilonWebApp/EpsilonWebApp.Api/Filters/RequireCustomerIfMatchFilter.cs)
+3. The update handler checks the expected revision against the stored customer. A revision mismatch or an EF Core concurrency conflict during the save returns `CustomerErrors.StaleRevision`. The API maps it to `412 Precondition Failed` with code `customer.staleRevision`. A successful update returns `204 No Content`. [Update handler](../EpsilonWebApp/EpsilonWebApp.Application/Customers/UpdateCustomer/UpdateCustomerHandler.cs)
+4. On `412`, the Blazor editor keeps the draft visible, blocks another save, and offers to reload the latest record. The user can copy their edits before reloading. [Customer editor](../EpsilonWebApp.Client/Features/Customers/Components/CustomerEditorDialog.razor.cs)
 
 ## From API response to Blazor message
 
