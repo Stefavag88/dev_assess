@@ -1,5 +1,7 @@
+using EpsilonWebApp.Application.Customers;
 using EpsilonWebApp.Core.Customers;
 using EpsilonWebApp.Domain.Customers;
+using EpsilonWebApp.Infrastructure.Persistence.Constraints;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -7,8 +9,6 @@ namespace EpsilonWebApp.Infrastructure.Persistence.Configurations;
 
 public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
 {
-    internal const string UniqueDetailsIndex = "UX_Customers_CompanyName_ContactName_Phone";
-
     public void Configure(EntityTypeBuilder<Customer> builder)
     {
         builder.ToTable("Customers");
@@ -21,7 +21,8 @@ public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
 
         builder.HasIndex(customer => new { customer.CompanyName, customer.Id });
         builder.HasIndex(customer => new { customer.CompanyName, customer.ContactName, customer.Phone })
-            .HasDatabaseName(UniqueDetailsIndex)
-            .IsUnique();
+            .HasDatabaseName("UX_Customers_CompanyName_ContactName_Phone")
+            .IsUnique()
+            .HasConflictId(CustomerConstraints.Details);
     }
 }

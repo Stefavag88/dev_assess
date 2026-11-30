@@ -1,4 +1,5 @@
 using EpsilonWebApp.Application.Persistence;
+using EpsilonWebApp.Core.Customers;
 using EpsilonWebApp.Core.Result;
 
 namespace EpsilonWebApp.Application.Customers.DeleteCustomer;

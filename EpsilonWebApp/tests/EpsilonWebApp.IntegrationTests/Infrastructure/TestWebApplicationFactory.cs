@@ -1,5 +1,6 @@
 using EpsilonWebApp.IntegrationTests.Authentication;
 using EpsilonWebApp.Infrastructure;
+using EpsilonWebApp.Infrastructure.Persistence.Constraints;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
@@ -7,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -45,6 +47,8 @@ public sealed class TestWebApplicationFactory(bool useStaticClerkConfiguration =
 
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
 
+            services.AddSingleton<IUniqueConstraintViolationMatcher, SqliteUniqueConstraintViolationMatcher>();
+
             // The in-memory database lives as long as this factory's connection stays open.
             services.AddSingleton<SqliteConnection>(_ =>
             {
@@ -54,7 +58,8 @@ public sealed class TestWebApplicationFactory(bool useStaticClerkConfiguration =
             });
 
             services.AddDbContext<AppDbContext>((provider, options) =>
-                options.UseSqlite(provider.GetRequiredService<SqliteConnection>()));
+                options.UseSqlite(provider.GetRequiredService<SqliteConnection>())
+                    .AddInterceptors(provider.GetServices<IInterceptor>()));
         });
     }
 

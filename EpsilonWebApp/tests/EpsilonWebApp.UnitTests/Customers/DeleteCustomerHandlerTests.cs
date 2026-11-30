@@ -1,5 +1,5 @@
-using EpsilonWebApp.Application.Customers;
 using EpsilonWebApp.Application.Customers.DeleteCustomer;
+using EpsilonWebApp.Core.Customers;
 
 namespace EpsilonWebApp.UnitTests.Customers;
 

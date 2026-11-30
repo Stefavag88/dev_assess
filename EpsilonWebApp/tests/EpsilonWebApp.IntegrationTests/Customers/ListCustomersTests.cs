@@ -88,6 +88,7 @@ public sealed class ListCustomersTests : CustomerApiTest
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("customer.invalidSort", problem.GetProperty("code").GetString());
         Assert.NotEmpty(problem.GetProperty("errors").GetProperty("sort").EnumerateArray());
     }
 

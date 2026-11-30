@@ -1,5 +1,6 @@
 using EpsilonWebApp.Application.Customers;
 using EpsilonWebApp.Application.Customers.UpdateCustomer;
+using EpsilonWebApp.Core.Customers;
 
 namespace EpsilonWebApp.UnitTests.Customers;
 

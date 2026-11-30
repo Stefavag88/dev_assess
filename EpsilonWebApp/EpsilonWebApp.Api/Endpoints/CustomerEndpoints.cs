@@ -6,6 +6,7 @@ using EpsilonWebApp.Application.Customers.DeleteCustomer;
 using EpsilonWebApp.Application.Customers.UpdateCustomer;
 using EpsilonWebApp.Contracts.Common;
 using EpsilonWebApp.Contracts.Customers;
+using EpsilonWebApp.Core.Customers;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EpsilonWebApp.Api.Endpoints;
@@ -26,12 +27,7 @@ public static class CustomerEndpoints
             int pageSize = PagedRequest.DefaultPageSize) =>
         {
             if (!ModelBindingExtensions.TryBindPagedRequest(pageNumber, pageSize, sort, out var request))
-            {
-                return Results.ValidationProblem(new Dictionary<string, string[]>
-                {
-                    ["sort"] = ["Specify a field followed by :asc or :desc for each sort option."]
-                });
-            }
+                return CustomerErrors.InvalidSortSyntax.ToProblem();
 
             var result = await queries.GetPageAsync(request, cancellationToken);
             return result.ToHttpResult(page => Results.Ok(new CustomerPageResponse(

@@ -27,9 +27,7 @@ public partial class CustomersPage : IDisposable
 
         if (!response.IsSuccessful || response.Content is not { } page)
         {
-            _loadError = response.StatusCode == HttpStatusCode.Unauthorized
-                ? "Your session has expired. Sign in again to load customers."
-                : "Could not load customers.";
+            _loadError = CustomerErrorMessages.Describe(response, "LoadListFailed");
             return new GridData<CustomerResponse> { Items = [], TotalItems = 0 };
         }
 
@@ -85,12 +83,13 @@ public partial class CustomersPage : IDisposable
 
             if (response.IsSuccessful)
                 Snackbar.Add("Customer deleted.", Severity.Success);
-            else if (response.StatusCode == HttpStatusCode.NotFound)
-                Snackbar.Add("This customer has already been removed.", Severity.Warning);
             else
             {
-                Snackbar.Add("Could not delete the customer.", Severity.Error);
-                return;
+                var alreadyRemoved = response.StatusCode == HttpStatusCode.NotFound;
+                Snackbar.Add(CustomerErrorMessages.Describe(response, "DeleteFailed"),
+                    alreadyRemoved ? Severity.Warning : Severity.Error);
+                if (!alreadyRemoved)
+                    return;
             }
 
             await ReloadCustomersAsync();

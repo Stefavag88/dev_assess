@@ -23,9 +23,7 @@ public sealed class Customer
     {
         if (id == Guid.Empty)
         {
-            return Result<Customer>.Failure(new AppError(
-                "customer.validationFailed",
-                ResultErrorCode.ValidationError,
+            return Result<Customer>.Failure(CustomerErrors.ValidationFailed(
                 new Dictionary<string, string[]> { [nameof(Id)] = ["Customer ID must not be empty."] }));
         }
 
@@ -43,7 +41,7 @@ public sealed class Customer
         ValidateRequiredText(details.Phone, nameof(Phone), "Phone", CustomerFieldLimits.Phone, errors);
 
         if (errors.Count > 0)
-            return VoidResult.Failure(new AppError("customer.validationFailed", ResultErrorCode.ValidationError, errors));
+            return VoidResult.Failure(CustomerErrors.ValidationFailed(errors));
 
         CompanyName = details.CompanyName!.Trim();
         ContactName = details.ContactName!.Trim();

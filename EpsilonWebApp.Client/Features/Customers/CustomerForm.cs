@@ -1,14 +1,28 @@
-using System.ComponentModel.DataAnnotations;
 using EpsilonWebApp.Core.Customers;
+using System.ComponentModel.DataAnnotations;
 
 namespace EpsilonWebApp.Client.Features.Customers;
 
 internal sealed class CustomerForm
 {
-    [Display(Name = "Company name"), Required, StringLength(CustomerFieldLimits.CompanyName)]
+    [Display(Name = "Company name")]
+    [Required(
+        ErrorMessageResourceType = typeof(CustomerErrorMessages),
+        ErrorMessageResourceName = nameof(CustomerErrorMessages.CompanyNameValidation))]
+    [StringLength(
+        CustomerFieldLimits.CompanyName,
+        ErrorMessageResourceType = typeof(CustomerErrorMessages),
+        ErrorMessageResourceName = nameof(CustomerErrorMessages.CompanyNameValidation))]
     public string? CompanyName { get; set; }
 
-    [Display(Name = "Contact name"), Required, StringLength(CustomerFieldLimits.ContactName)]
+    [Display(Name = "Contact name")]
+    [Required(
+        ErrorMessageResourceType = typeof(CustomerErrorMessages),
+        ErrorMessageResourceName = nameof(CustomerErrorMessages.ContactNameValidation))]
+    [StringLength(
+        CustomerFieldLimits.ContactName,
+        ErrorMessageResourceType = typeof(CustomerErrorMessages),
+        ErrorMessageResourceName = nameof(CustomerErrorMessages.ContactNameValidation))]
     public string? ContactName { get; set; }
 
     [Display(Name = "Address")]
@@ -26,6 +40,13 @@ internal sealed class CustomerForm
     [Display(Name = "Country")]
     public string? Country { get; set; }
 
-    [Display(Name = "Phone"), Required, StringLength(CustomerFieldLimits.Phone)]
+    [Display(Name = "Phone")]
+    [Required(
+        ErrorMessageResourceType = typeof(CustomerErrorMessages),
+        ErrorMessageResourceName = nameof(CustomerErrorMessages.PhoneValidation))]
+    [StringLength(
+        CustomerFieldLimits.Phone,
+        ErrorMessageResourceType = typeof(CustomerErrorMessages),
+        ErrorMessageResourceName = nameof(CustomerErrorMessages.PhoneValidation))]
     public string? Phone { get; set; }
 }

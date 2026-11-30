@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="customer.notFound" xml:space="preserve">
+    <value>This customer could not be found. It may have been deleted. Refresh the customer list to see the latest records.</value>
+  </data>
+  <data name="customer.duplicateDetails" xml:space="preserve">
+    <value>A customer already uses this combination of company name, contact name, and phone. Open the existing record or correct one of those fields before saving.</value>
+  </data>
+  <data name="customer.invalidSort" xml:space="preserve">
+    <value>The list could not be sorted using the requested column or direction. Choose a sortable column and try again.</value>
+  </data>
+  <data name="customer.validationFailed" xml:space="preserve">
+    <value>The request contains missing or invalid values. Review the customer details and try again.</value>
+  </data>
+  <data name="CompanyNameValidation" xml:space="preserve">
+    <value>Enter a company name of up to {0} characters.</value>
+  </data>
+  <data name="ContactNameValidation" xml:space="preserve">
+    <value>Enter a contact name of up to {0} characters.</value>
+  </data>
+  <data name="PhoneValidation" xml:space="preserve">
+    <value>Enter a phone number of up to {0} characters.</value>
+  </data>
+  <data name="InvalidCustomerId" xml:space="preserve">
+    <value>The customer ID is invalid. Refresh the customer list and select the customer again.</value>
+  </data>
+  <data name="SignInRequired" xml:space="preserve">
+    <value>Your session has expired or you are signed out. Sign in again and retry the action.</value>
+  </data>
+  <data name="AccessDenied" xml:space="preserve">
+    <value>Your account does not have permission to complete this customer action.</value>
+  </data>
+  <data name="LoadListFailed" xml:space="preserve">
+    <value>The customer list could not be loaded. Try loading it again.</value>
+  </data>
+  <data name="LoadCustomerFailed" xml:space="preserve">
+    <value>The customer details could not be loaded. Return to the customer list and try opening the record again.</value>
+  </data>
+  <data name="SaveFailed" xml:space="preserve">
+    <value>The customer could not be saved. Your changes are still in the form. Try saving again.</value>
+  </data>
+  <data name="DeleteFailed" xml:space="preserve">
+    <value>The customer could not be deleted. Refresh the list and check whether the customer is still there before trying again.</value>
+  </data>
+  <data name="OperationFailed" xml:space="preserve">
+    <value>The customer action could not be completed. Try again.</value>
+  </data>
+</root>

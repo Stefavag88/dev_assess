@@ -2,8 +2,10 @@ using EpsilonWebApp.Application;
 using EpsilonWebApp.Application.Customers;
 using EpsilonWebApp.Application.Persistence;
 using EpsilonWebApp.Infrastructure.Persistence;
+using EpsilonWebApp.Infrastructure.Persistence.Constraints;
 using EpsilonWebApp.Infrastructure.Queries;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,7 +17,11 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.AddDbContext<AppDbContext>(options =>
+        services.AddSingleton<IGuidIdGenerator, SqlServerGuidIdGenerator>();
+        services.AddSingleton<IInterceptor, UniqueConstraintViolationInterceptor>();
+        services.AddSingleton<IUniqueConstraintViolationMatcher, SqlServerUniqueConstraintViolationMatcher>();
+
+        services.AddDbContext<AppDbContext>((provider, options) =>
         {
             var connectionString = configuration.GetConnectionString("DefaultConnection");
             if (string.IsNullOrWhiteSpace(connectionString))
@@ -23,12 +29,14 @@ public static class DependencyInjection
                 throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection for SQL Server.");
             }
 
-            options.UseSqlServer(connectionString);
+            options.UseSqlServer(connectionString).AddInterceptors(provider.GetServices<IInterceptor>());
         });
 
         services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());
+
+        //Customers
         services.AddScoped<ICustomerQueries, CustomerQueries>();
-        services.AddSingleton<IGuidIdGenerator, SqlServerGuidIdGenerator>();
+
         return services;
     }
 }

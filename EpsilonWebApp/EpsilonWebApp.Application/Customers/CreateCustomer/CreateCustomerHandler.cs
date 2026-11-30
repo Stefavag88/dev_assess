@@ -1,4 +1,5 @@
 using EpsilonWebApp.Application.Persistence;
+using EpsilonWebApp.Core.Customers;
 using EpsilonWebApp.Core.Result;
 using EpsilonWebApp.Domain.Customers;
 
@@ -14,7 +15,14 @@ public sealed class CreateCustomerHandler(IAppDbContext db, IGuidIdGenerator cus
 
         var customer = result.Value!;
         db.Customers.Add(customer);
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (UniqueConstraintViolationException exception) when (exception.ConstraintId == CustomerConstraints.Details)
+        {
+            return Result<CustomerDto>.Failure(CustomerErrors.DuplicateDetails);
+        }
 
         return Result<CustomerDto>.Success(new CustomerDto(
             customer.Id,

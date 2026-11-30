@@ -91,6 +91,8 @@ public sealed class CreateCustomerTests : CustomerApiTest
         using var duplicate = await Client.PostAsJsonAsync("/api/customers",
             new { companyName = " Acme ", contactName = "Alex", phone = "123", city = "Paris" }, CancellationToken);
         Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+        var problem = await duplicate.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("customer.duplicateDetails", problem.GetProperty("code").GetString());
 
         using var distinct = await Client.PostAsJsonAsync("/api/customers",
             new { companyName = "Acme", contactName = "Alex", phone = "456" }, CancellationToken);

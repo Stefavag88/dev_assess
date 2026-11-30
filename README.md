@@ -55,6 +55,10 @@ dotnet test EpsilonWebApp.sln
 
 The integration tests use SQLite and test authentication configuration, so they run without a LocalDB instance or a Clerk account.
 
+## Architecture
+
+[Customer error handling](docs/customer-error-handling.md) covers the EF Core constraint interceptor, API problem responses, and localized messages in Blazor.
+
 ## Original assignment
 
 1. 	You are given a solution that contains a Blazor Web App with a Customer model class.

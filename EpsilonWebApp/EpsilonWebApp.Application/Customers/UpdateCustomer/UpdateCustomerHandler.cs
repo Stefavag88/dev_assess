@@ -1,4 +1,5 @@
 using EpsilonWebApp.Application.Persistence;
+using EpsilonWebApp.Core.Customers;
 using EpsilonWebApp.Core.Result;
 
 namespace EpsilonWebApp.Application.Customers.UpdateCustomer;
@@ -15,8 +16,14 @@ public sealed class UpdateCustomerHandler(IAppDbContext db)
         if (!updated.IsSuccess)
             return updated;
 
-        await db.SaveChangesAsync(cancellationToken);
-
-        return VoidResult.Success();
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return VoidResult.Success();
+        }
+        catch (UniqueConstraintViolationException exception) when (exception.ConstraintId == CustomerConstraints.Details)
+        {
+            return VoidResult.Failure(CustomerErrors.DuplicateDetails);
+        }
     }
 }

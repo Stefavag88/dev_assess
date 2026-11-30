@@ -1,6 +1,7 @@
 using EpsilonWebApp.Application.Customers;
 using EpsilonWebApp.Contracts.Common;
 using EpsilonWebApp.Core.Common;
+using EpsilonWebApp.Core.Customers;
 using EpsilonWebApp.Core.Result;
 using EpsilonWebApp.Domain.Customers;
 using EpsilonWebApp.Infrastructure.Queries.Extensions;

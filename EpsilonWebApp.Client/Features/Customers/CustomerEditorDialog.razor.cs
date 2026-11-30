@@ -3,7 +3,6 @@ using EpsilonWebApp.Contracts.Customers;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Refit;
-using System.Net;
 
 namespace EpsilonWebApp.Client.Features.Customers;
 
@@ -45,12 +44,7 @@ public partial class CustomerEditorDialog
                 return;
             }
 
-            _saveError = response.StatusCode switch
-            {
-                HttpStatusCode.Unauthorized => "Your session has expired. Sign in again to load the customer.",
-                HttpStatusCode.NotFound => "This customer no longer exists.",
-                _ => "Could not load the customer."
-            };
+            _saveError = CustomerErrorMessages.Describe(response, "LoadCustomerFailed");
         }
         finally
         {
@@ -82,15 +76,7 @@ public partial class CustomerEditorDialog
                 return;
             }
 
-            _saveError = response.StatusCode switch
-            {
-                HttpStatusCode.Unauthorized => "Your session has expired. Sign in again to save changes.",
-                HttpStatusCode.NotFound => "This customer no longer exists.",
-                _ when response.Error is ValidationApiException { Content: { Errors.Count: > 0 } problem } =>
-                    string.Join(" ", problem.Errors.Values.SelectMany(messages => messages)),
-                HttpStatusCode.Conflict => "A customer with this company, contact, and phone already exists.",
-                _ => "Could not save the customer."
-            };
+            _saveError = CustomerErrorMessages.Describe(response, "SaveFailed");
         }
         finally
         {
