@@ -1,0 +1,17 @@
+[
+  {
+    "Name": "API + Blazor (HTTPS)",
+    "Projects": [
+      {
+        "Path": "EpsilonWebApp\\EpsilonWebApp.Api\\EpsilonWebApp.Api.csproj",
+        "Action": "Start",
+        "DebugTarget": "https"
+      },
+      {
+        "Path": "EpsilonWebApp.Client\\EpsilonWebApp.Client.csproj",
+        "Action": "Start",
+        "DebugTarget": "https"
+      }
+    ]
+  }
+]
