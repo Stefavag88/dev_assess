@@ -36,7 +36,7 @@ builder.Services.AddOptions<CorsOptions>().Configure<IConfiguration>((options, c
 });
 
 builder.Services.AddApplicationDependencies();
-builder.Services.AddInfrastructureDependencies(builder.Configuration);
+builder.Services.AddInfrastructureDependencies(builder.Configuration, seedDemoCustomers: builder.Environment.IsDevelopment());
 
 var app = builder.Build();
 

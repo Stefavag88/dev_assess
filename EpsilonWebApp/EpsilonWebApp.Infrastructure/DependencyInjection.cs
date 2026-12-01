@@ -15,7 +15,8 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructureDependencies(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        bool seedDemoCustomers)
     {
         services.AddSingleton<IGuidIdGenerator, SqlServerGuidIdGenerator>();
         services.AddSingleton<IInterceptor, UniqueConstraintViolationInterceptor>();
@@ -29,7 +30,18 @@ public static class DependencyInjection
                 throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection for SQL Server.");
             }
 
-            options.UseSqlServer(connectionString).AddInterceptors(provider.GetServices<IInterceptor>());
+            options
+                .UseSqlServer(connectionString)
+                .AddInterceptors(provider.GetServices<IInterceptor>());
+
+            if (seedDemoCustomers)
+            {
+                var idGenerator = provider.GetRequiredService<IGuidIdGenerator>();
+                options
+                    .UseSeeding((context, _) => DemoCustomerSeeder.Seed(context, idGenerator))
+                    .UseAsyncSeeding((context, _, cancellationToken) =>
+                        DemoCustomerSeeder.SeedAsync(context, idGenerator, cancellationToken));
+            }
         });
 
         services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());

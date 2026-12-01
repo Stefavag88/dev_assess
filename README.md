@@ -21,7 +21,7 @@ dotnet restore EpsilonWebApp.sln
 dotnet ef database update --project EpsilonWebApp/EpsilonWebApp.Infrastructure --startup-project EpsilonWebApp/EpsilonWebApp.Api -- --environment Development
 ```
 
-The default connection uses `(localdb)\MSSQLLocalDB`, Windows authentication, and the `EpsilonWebApp_Dev` database. The migration creates the database and its empty `Customers` table.
+The default connection uses `(localdb)\MSSQLLocalDB`, Windows authentication, and the `EpsilonWebApp_Dev` database. In Development, the migration command also seeds 23 fictional customers if the table is empty. At the default page size, the grid shows 20 customers on page one and 3 on page two.
 
 The API assigns customer IDs before creating the domain entity. Infrastructure uses EF Core's sequential GUID generator, which is designed for SQL Server's `uniqueidentifier` sort order and the clustered `Customers.Id` primary key. [EF Core SQL Server value generation](https://learn.microsoft.com/en-us/ef/core/providers/sql-server/value-generation#guids)
 
@@ -46,7 +46,7 @@ dotnet run --project EpsilonWebApp/EpsilonWebApp.Api --launch-profile https
 dotnet run --project EpsilonWebApp.Client --launch-profile https
 ```
 
-Open the [Blazor app](https://localhost:7034/), sign in or create an account, then select **Customers** in the sidebar. The first customer list is empty until you add a customer.
+Open the [Blazor app](https://localhost:7034/), sign in or create an account, then select **Customers** in the sidebar.
 
 ### Run tests
 
