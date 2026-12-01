@@ -17,6 +17,7 @@ Run these commands from the repository root. Install `dotnet-ef` once if `dotnet
 ```powershell
 dotnet dev-certs https --trust
 dotnet tool install --global dotnet-ef --version 10.0.14
+dotnet restore EpsilonWebApp.sln
 dotnet ef database update --project EpsilonWebApp/EpsilonWebApp.Infrastructure --startup-project EpsilonWebApp/EpsilonWebApp.Api -- --environment Development
 ```
 
