@@ -1,3 +1,4 @@
+using EpsilonWebApp.Contracts.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
@@ -42,7 +43,7 @@ internal static class ApiAuthenticationExtensions
 
         services.AddAntiforgery(options =>
         {
-            options.HeaderName = "X-Epsilon-CSRF";
+            options.HeaderName = BrowserSessionHeaders.Csrf;
             options.SuppressReadingTokenFromFormBody = true;
             options.Cookie.Name = "__Host-Epsilon.Antiforgery";
             options.Cookie.HttpOnly = true;

@@ -12,5 +12,5 @@ internal interface IBrowserSessionApi
     Task ExchangeTokenAsync([Authorize("Bearer")] string clerkToken);
 
     [Post("/api/auth/logout")]
-    Task LogoutAsync([Header("X-Epsilon-CSRF")] string csrfRequestToken);
+    Task LogoutAsync([Header(BrowserSessionHeaders.Csrf)] string csrfRequestToken);
 }

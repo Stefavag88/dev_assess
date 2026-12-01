@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using EpsilonWebApp.Contracts.Authentication;
 using EpsilonWebApp.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -178,7 +179,7 @@ public sealed class BrowserSessionTests
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/logout");
         if (csrfToken is not null)
-            request.Headers.Add("X-Epsilon-CSRF", csrfToken);
+            request.Headers.Add(BrowserSessionHeaders.Csrf, csrfToken);
 
         return await client.SendAsync(request, TestContext.Current.CancellationToken);
     }
