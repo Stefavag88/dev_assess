@@ -8,7 +8,7 @@ namespace EpsilonWebApp.Application.Customers.UpdateCustomer;
 public sealed class UpdateCustomerHandler(IAppDbContext db)
 {
     public async Task<VoidResult> HandleAsync(
-        Guid id, Guid expectedRevision, CustomerWriteRequest request, CancellationToken cancellationToken)
+        Guid id, Guid? expectedRevision, CustomerWriteRequest request, CancellationToken cancellationToken)
     {
         var customer = await db.Customers.FindAsync([id], cancellationToken);
         if (customer is null)

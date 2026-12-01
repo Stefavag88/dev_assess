@@ -14,6 +14,25 @@ namespace EpsilonWebApp.IntegrationTests.Customers;
 public sealed class UpdateCustomerTests : CustomerApiTest
 {
     [Fact]
+    public async Task Update_rejects_an_etag_with_different_casing()
+    {
+        var details = new CustomerDetails(CompanyName: "Original");
+        var customer = CreateCustomer(details);
+        while (customer.Revision.ToString("D") == customer.Revision.ToString("D").ToUpperInvariant())
+            customer = CreateCustomer(details);
+
+        await SeedAsync(customer);
+        var revision = await GetRevisionAsync(customer.Id);
+
+        using var response = await PutCustomerAsync(customer.Id,
+            new { companyName = "Updated", contactName = "Alex", phone = "123" }, revision.ToUpperInvariant());
+
+        Assert.Equal(HttpStatusCode.PreconditionFailed, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("customer.staleRevision", problem.GetProperty("code").GetString());
+    }
+
+    [Fact]
     public async Task Update_rejects_an_older_revision_and_preserves_the_saved_details()
     {
         var customer = CreateCustomer(new CustomerDetails(CompanyName: "Original"));

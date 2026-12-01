@@ -10,12 +10,13 @@ export async function initialize(frontendApiUrl, publishableKey, sessionListener
     const clerk = await clerkInitialization;
 
     unsubscribeFromSessionChanges?.();
-    let previousSessionId = getSession()?.sessionId;
+    let previousSession = getSession();
     unsubscribeFromSessionChanges = clerk.addListener(() => {
-        const activeSessionId = getSession()?.sessionId;
-        if (activeSessionId === previousSessionId) return;
+        const activeSession = getSession();
+        if (activeSession?.sessionId === previousSession?.sessionId
+            && activeSession?.primaryEmailAddress === previousSession?.primaryEmailAddress) return;
 
-        previousSessionId = activeSessionId;
+        previousSession = activeSession;
         void sessionListener.invokeMethodAsync("OnClerkSessionChanged").catch(() => {});
     }, { skipInitialEmit: true });
 

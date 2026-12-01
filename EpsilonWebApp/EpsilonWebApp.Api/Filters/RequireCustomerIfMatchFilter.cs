@@ -21,13 +21,20 @@ internal sealed class RequireCustomerIfMatchFilter : IEndpointFilter
         return next(context);
     }
 
-    private static bool TryParseRevision(string? value, out Guid revision)
+    private static bool TryParseRevision(string? value, out Guid? revision)
     {
-        revision = default;
+        revision = null;
         var tag = value.AsSpan().Trim();
-        return tag.Length == 38 && tag[0] == '"' && tag[^1] == '"'
-            && Guid.TryParseExact(tag[1..^1], "D", out revision);
+        if (tag.Length != 38 || tag[0] != '"' || tag[^1] != '"'
+            || !Guid.TryParseExact(tag[1..^1], "D", out var parsed))
+            return false;
+
+        // Only the exact text emitted by GET can match a strong ETag.
+        if (tag[1..^1].SequenceEqual(parsed.ToString("D")))
+            revision = parsed;
+
+        return true;
     }
 }
 
-internal sealed record CustomerIfMatchFeature(Guid Revision);
+internal sealed record CustomerIfMatchFeature(Guid? Revision);
