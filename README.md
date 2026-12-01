@@ -84,6 +84,8 @@ The API serves its [OpenAPI 3.1 document](https://localhost:7234/openapi/v1.json
 	- Unit & Integration Tests
 2. Below are the two classes Employee and Manager. Your task is to create a method in a new class that takes either Manager or an Employee as a parameter and prints its name.
 
+	The solution to Part 2 is in [Part_2.cs](Part_2.cs).
+
 	```
 	public class Employee
 	{
