@@ -1,6 +1,7 @@
 using EpsilonWebApp.Api.Authentication;
 using EpsilonWebApp.Api.Extensions;
 using EpsilonWebApp.Api.Filters;
+using EpsilonWebApp.Api.OpenApi;
 using EpsilonWebApp.Application.Customers;
 using EpsilonWebApp.Application.Customers.CreateCustomer;
 using EpsilonWebApp.Application.Customers.DeleteCustomer;
@@ -10,6 +11,7 @@ using EpsilonWebApp.Contracts.Customers;
 using EpsilonWebApp.Core.Customers;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
 
 namespace EpsilonWebApp.Api.Endpoints;
 
@@ -20,7 +22,8 @@ public static class CustomerEndpoints
         var group = endpoints
             .MapGroup("/api/customers")
             .WithTags("Customers")
-            .RequireAuthorization(AuthSchemes.ClerkBearer);
+            .RequireAuthorization(AuthSchemes.ClerkBearer)
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         group.MapGet("", async (
             ICustomerQueries queries,
@@ -38,8 +41,10 @@ public static class CustomerEndpoints
                 page.PageNumber, page.PageSize, page.TotalCount, page.TotalPages)));
         })
         .WithName("ListCustomers")
+        .WithDescription("Returns a page of customers. Repeat the sort parameter for multiple sort keys, using field:asc or field:desc for each value.")
         .Produces<CustomerPageResponse>()
-        .ProducesValidationProblem();
+        .ProducesValidationProblem()
+        .WithBadRequestProblemVariants("The paging or sorting parameters are invalid.");
 
 
         group.MapGet("/{id:guid}", async (
@@ -54,6 +59,7 @@ public static class CustomerEndpoints
         })
         .WithName("GetCustomer")
         .Produces<CustomerResponse>()
+        .WithResponseHeader("200", HeaderNames.ETag, "The current revision as a strong ETag. Send it unchanged in If-Match when updating.")
         .ProducesProblem(StatusCodes.Status404NotFound);
 
 
@@ -68,7 +74,9 @@ public static class CustomerEndpoints
         })
         .WithName("CreateCustomer")
         .Produces<CustomerResponse>(StatusCodes.Status201Created)
+        .WithResponseHeader("201", HeaderNames.Location, "URL of the newly created customer.")
         .ProducesValidationProblem()
+        .WithBadRequestProblemVariants("The request body is malformed or contains invalid customer fields.")
         .ProducesProblem(StatusCodes.Status409Conflict);
 
 
@@ -85,8 +93,10 @@ public static class CustomerEndpoints
         })
         .WithName("UpdateCustomer")
         .AddEndpointFilter<RequireCustomerIfMatchFilter>()
+        .WithRequiredRequestHeader(HeaderNames.IfMatch, "One strong ETag from GET /api/customers/{id}. A stale tag returns 412.")
         .Produces(StatusCodes.Status204NoContent)
         .ProducesValidationProblem()
+        .WithBadRequestProblemVariants("The request body is invalid or If-Match is not a single strong customer ETag.")
         .ProducesProblem(StatusCodes.Status404NotFound)
         .ProducesProblem(StatusCodes.Status409Conflict)
         .ProducesProblem(StatusCodes.Status412PreconditionFailed)

@@ -7,6 +7,7 @@
     <ProjectReference Include="..\EpsilonWebApp.Infrastructure\EpsilonWebApp.Infrastructure.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
   </ItemGroup>
 
 </Project>

@@ -59,6 +59,8 @@ The integration tests use SQLite and test authentication configuration, so they 
 
 [Customer error handling](docs/customer-error-handling.md) covers conditional updates with `ETag` and `If-Match`, the EF Core constraint interceptor, API Problem Details, and localized messages in Blazor.
 
+The API serves its [OpenAPI 3.1 document](https://localhost:7234/openapi/v1.json) when running in Development. It describes the customer and browser-session endpoints, their authentication requirements, and headers such as `ETag`, `If-Match`, and `X-Epsilon-CSRF`.
+
 ## Original assignment
 
 1. 	You are given a solution that contains a Blazor Web App with a Customer model class.

@@ -1,9 +1,11 @@
 using System.Security.Claims;
 using EpsilonWebApp.Api.Authentication;
+using EpsilonWebApp.Api.OpenApi;
 using EpsilonWebApp.Contracts.Authentication;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Net.Http.Headers;
 
 namespace EpsilonWebApp.Api.Endpoints;
 
@@ -17,18 +19,22 @@ internal static class AuthEndpoints
             .RequireAuthorization(AuthSchemes.ClerkBearer)
             .WithName("ExchangeClerkSession")
             .Produces(StatusCodes.Status204NoContent)
+            .WithResponseHeader("204", HeaderNames.SetCookie, "Sets the browser session cookie.")
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         group.MapGet("/session", GetSessionAsync)
             .RequireAuthorization(AuthSchemes.BrowserSession)
             .WithName("GetBrowserSession")
             .Produces<BrowserSessionResponse>()
+            .WithResponseHeader("200", HeaderNames.SetCookie, "Sets the antiforgery cookie when a new one is needed.")
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         group.MapPost("/logout", LogoutAsync)
             .RequireAuthorization(AuthSchemes.BrowserSession)
             .WithName("LogoutBrowserSession")
+            .WithRequiredRequestHeader(BrowserSessionHeaders.Csrf, "The csrfToken from GET /api/auth/session. The browser also sends the matching antiforgery cookie.")
             .Produces(StatusCodes.Status204NoContent)
+            .WithResponseHeader("204", HeaderNames.SetCookie, "Expires the browser session cookie.")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
     }

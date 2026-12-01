@@ -1,6 +1,7 @@
 using EpsilonWebApp.Api.Authentication;
 using EpsilonWebApp.Api.Endpoints;
 using EpsilonWebApp.Api.Extensions;
+using EpsilonWebApp.Api.OpenApi;
 using EpsilonWebApp.Application;
 using EpsilonWebApp.Infrastructure;
 using Microsoft.AspNetCore.Cors.Infrastructure;
@@ -12,6 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddApiProblemDetails();
 builder.Services.AddValidation();
 builder.Services.AddApiAuthentication();
+builder.Services.AddApiOpenApi();
 builder.Services.AddHttpLogging(options =>
 {
     options.LoggingFields = HttpLoggingFields.RequestMethod
@@ -41,7 +43,11 @@ var app = builder.Build();
 app.UseHttpLogging();
 app.UseExceptionHandler();
 
-if (!app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+else
 {
     app.UseHsts();
 }
